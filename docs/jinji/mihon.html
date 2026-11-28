@@ -135,8 +135,8 @@ figcaption b{color:var(--navy);font-size:15px}
 </style>
 
 <div class="intro">
-  <h1>人事のゲーム　動かない見本（1つ目の版）</h1>
-  <p>企画書（docs/jinji/kikaku.md）の画面を、iPhoneの縦画面で4枚並べました。名前・数字・顔はすべて見本です。気になるところは、画面の名前と場所で教えてください。</p>
+  <h1>人事のゲーム　動かない見本（2つ目の版）</h1>
+  <p>企画書（docs/jinji/kikaku.md）の画面を、iPhoneの縦画面で4枚並べました。名前・数字・顔はすべて見本です。2つ目の版では、日本語の決まり（docs/jinji/nihongo.md）で画面の言葉を直しました。</p>
 </div>
 
 <div class="wall">
@@ -146,8 +146,8 @@ figcaption b{color:var(--navy);font-size:15px}
 <div class="ph">
   <div class="top">
     <div class="r1"><span class="n date">2年目 9月</span><span>株式会社ミナトソフト</span><span class="gear">設定</span></div>
-    <div class="r2"><span>採用予算<b class="n">420万</b></span><span>手の数<b class="n">5/8</b></span><span>社員<b class="n">17人</b></span></div>
-    <div class="goal">目標：<b>社員20人</b>（あと3人）</div>
+    <div class="r2"><span>採用予算<b class="n">420万</b></span><span>面接・面談 残り<b class="n">5回</b></span><span>社員<b class="n">17人</b></span></div>
+    <div class="goal">目標：<b>社員20人</b>　あと3人</div>
   </div>
   <div class="org" id="org"></div>
   <div class="foot">
@@ -155,7 +155,7 @@ figcaption b{color:var(--navy);font-size:15px}
     <div class="next">次の月へ</div>
   </div>
 </div>
-<figcaption><b>メイン画面（組織図）</b>社長から下へ、部→課→社員と枝分かれします。上司との線と課の枠の色で相性がわかります。いまは鈴木を長押しして開発2課へ運んでいるところです。</figcaption>
+<figcaption><b>メイン画面（組織図）</b>社長から下へ、部→課→社員と枝分かれします。上司との線と課の枠の色で相性がわかります。いまは鈴木を長押しして開発2課へ運んでいるところで、○×と＋−の目安が出ています。</figcaption>
 </figure>
 
 <!-- 2. 社員カード -->
@@ -172,20 +172,20 @@ figcaption b{color:var(--navy);font-size:15px}
         <div class="meta">開発部 開発1課　主任<br><span class="n">29</span>歳　入社 <span class="n">1</span>年目 6月　月給 <span class="n">38</span>万</div>
       </div>
     </div>
-    <div class="wish">希望：いつか企画をやりたい</div>
+    <div class="wish">希望：企画をやりたい</div>
     <div class="gauges">
       <div class="g"><span>やる気</span><div class="bar"><i style="width:72%"></i></div><span class="n v">72</span></div>
       <div class="g"><span>忙しさ</span><div class="bar warn"><i style="width:64%"></i></div><span class="n v">64</span></div>
-      <div class="g"><span>思い入れ</span><div class="bar"><i style="width:48%"></i></div><span class="n v">48</span></div>
+      <div class="g"><span>愛着</span><div class="bar"><i style="width:48%"></i></div><span class="n v">48</span></div>
     </div>
-    <div class="h3">能力（太字は開発で生きる能力）</div>
+    <div class="h3">能力</div>
     <div class="abil" id="abil"></div>
-    <div class="h3">開発1課の人との相性</div>
+    <div class="h3">相性（開発1課）</div>
     <div class="pals" id="pals"></div>
     <div class="btns"><div class="btn">面談</div><div class="btn">昇進</div><div class="btn">指導役</div></div>
   </div>
 </div>
-<figcaption><b>社員カード</b>組織図で顔をタップすると出ます。上に顔と状態、下に能力8つと相性。動物はカメ（慎重）です。高橋とはまだ相性がわかっていません。</figcaption>
+<figcaption><b>社員カード</b>組織図で顔をタップすると出ます。上に顔と状態、下に能力8つと相性。太字は開発で使う能力です。動物はカメ（慎重）。高橋とはまだ相性がわかっていません。</figcaption>
 </figure>
 
 <!-- 3. 面接 -->
@@ -195,27 +195,27 @@ figcaption b{color:var(--navy);font-size:15px}
     <div class="r1"><span class="n date">2年目 9月</span><span>採用</span><span class="gear">キャンセル</span></div>
   </div>
   <div class="cv">
-    <div class="step"><span><b>一次面接</b>　質問 <span class="n">1</span>/<span class="n">2</span></span><span>待てるのはあと <b class="n">1</b>か月</span></div>
+    <div class="step"><span><b>一次面接</b>　質問 <span class="n">1</span>/<span class="n">2</span></span><span>返事の期限 あと<b class="n">1</b>か月</span></div>
     <div class="who">
       <div id="cvFace"></div>
-      <div><h2 style="font-size:17px">山本 聡</h2><div class="meta"><span class="n">34</span>歳　経験者　開発の仕事を希望</div></div>
+      <div><h2 style="font-size:17px">山本 聡</h2><div class="meta"><span class="n">34</span>歳　経験者　希望：開発</div></div>
     </div>
     <div class="rng" id="rng"></div>
     <div class="animals">動物の候補<span>🐶 イヌ</span><span>🐢 カメ</span><span class="x">🦊 キツネ</span></div>
   </div>
   <div class="talk">
     <div class="q">前の職場で困ったことは？</div>
-    <div class="a"><div id="talkFace"></div><p>納期の前は、毎回後輩の分まで引き取っていました。断るのが苦手で。最後は自分が倒れかけましたが、なんとか出しました。</p></div>
-    <div class="learn">粘り強さが「A」にせまった　キツネではなさそう</div>
+    <div class="a"><div id="talkFace"></div><p>納期の前は、後輩の分も引き受けることが多かったです。断るのが苦手で。</p></div>
+    <div class="learn">メモ　粘り強さ：A　キツネではない</div>
   </div>
   <div class="qs">
-    <div class="lbl">次の質問を選ぶ（残り1つ）</div>
-    <div class="qbtn">得意な仕事は？<small>本職の腕</small></div>
+    <div class="lbl">次の質問　残り1つ</div>
+    <div class="qbtn">得意な仕事は？<small>仕事の腕</small></div>
     <div class="qbtn">後輩にはどう接する？<small>育成力・マネジメント力</small></div>
     <div class="qbtn">希望の給料は？<small>望みの給料</small></div>
   </div>
 </div>
-<figcaption><b>面接</b>上に履歴書。能力は幅で出て、質問で探った項目だけ濃くせまくなります。下の質問は6つほどの候補から選び、ボタンの右に何がわかるかが出ます。</figcaption>
+<figcaption><b>面接</b>上に履歴書。能力は幅で出て、質問で探った項目だけ濃くせまくなります。わかったことは面接官のメモとして残ります。下の質問は6つほどの候補から選び、ボタンの右に何がわかるかが出ます。</figcaption>
 </figure>
 
 <!-- 4. 月報 -->
@@ -230,18 +230,18 @@ figcaption b{color:var(--navy);font-size:15px}
     <div class="rows">
       <div class="row"><span class="k">開発</span><span>『やさしい家計簿』更新　出来 <span class="n">72</span>点</span><span class="n d up">+4</span></div>
       <div class="row"><span class="k">営業</span><span>契約 <span class="n">14</span>件</span><span class="n d up">+3</span></div>
-      <div class="row"><span class="k">経理</span><span>人手 <span class="n">1</span>/<span class="n">2</span>人　支出の無駄が出ている</span><span class="n d dn">−</span></div>
+      <div class="row"><span class="k">経理</span><span><span class="n">1</span>/<span class="n">2</span>人　経費の処理が遅れた</span><span class="n d dn">−</span></div>
     </div>
     <div class="news">
-      <div class="it"><span class="mk" style="background:var(--good)">◎</span><span>佐藤と田中の仲が深まった（開発1課）</span></div>
-      <div class="it"><span class="mk" style="background:var(--bad)">×</span><span>小林と中村が合わない（営業部）</span></div>
+      <div class="it"><span class="mk" style="background:var(--good)">◎</span><span>佐藤と田中の息が合ってきた（開発1課）</span></div>
+      <div class="it"><span class="mk" style="background:var(--bad)">×</span><span>小林と中村がかみ合わない（営業部）</span></div>
       <div class="it"><span class="mk" style="background:var(--navy2)">↑</span><span>鈴木の営業力が上がった（<span class="n">48</span>→<span class="n">51</span>）</span></div>
-      <div class="it"><span class="mk" style="background:var(--warn)">!</span><span>伊藤が辞めたそうにしている</span></div>
+      <div class="it"><span class="mk" style="background:var(--warn)">!</span><span>伊藤が辞めたがっている</span></div>
     </div>
     <div class="counts">
       <div>入社<b class="n">1</b></div><div>退社<b class="n">0</b></div><div>社員<b class="n">17</b></div>
     </div>
-    <div class="more">このあと、できごとが2件あります</div>
+    <div class="more">できごと <span class="n">2</span>件</div>
   </div>
   <div class="foot"><div class="next">次へ</div></div>
 </div>
@@ -321,8 +321,8 @@ function face(o,size){
   // 運んでいる鈴木（営業部から開発2課へ）
   h+=P(196,k2-4,{h:0,hc:2,sk:0,m:0,a:'🐬'},'鈴木','営業部から','lift');
   w+=`<path d="M176 ${k2+14} Q140 ${k2+20} 100 ${k2+36}" stroke="var(--navy2)" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>`;
-  h+=`<div class="tip" style="left:168px;top:${k2-96}px;width:178px">開発2課へ動かすと<br>小川と <b>合いそう</b>　吉田と <span class="bd">合わない</span><br>開発2課の成果 <b>+5%</b>　営業部 <span class="bd">−8%</span></div>`;
-  h+=`<div class="legend"><span><i style="border-color:var(--good)"></i>相性が良い</span><span><i style="border-color:var(--mid);border-top-width:1.5px"></i>ふつう・まだ不明</span><span><i style="border-color:var(--bad)"></i>相性が悪い</span></div>`;
+  h+=`<div class="tip" style="left:186px;top:${k2-96}px;width:auto;white-space:nowrap">開発2課<br>小川 <b>○</b>　吉田 <span class="bd">×</span><br>開発2課 <b>＋5%</b>　営業部 <span class="bd">−8%</span></div>`;
+  h+=`<div class="legend"><span><i style="border-color:var(--good)"></i>相性が良い</span><span><i style="border-color:var(--mid);border-top-width:1.5px"></i>ふつう・まだわからない</span><span><i style="border-color:var(--bad)"></i>相性が悪い</span></div>`;
   h+=`<div class="zoom"><div>＋</div><div>−</div></div>`;
   el.innerHTML=`<svg class="wires" width="${W}" height="520">${w}</svg>`+h;
 })();
@@ -344,7 +344,7 @@ document.getElementById('cardFace').innerHTML=face({h:3,hc:1,sk:0,m:0,a:'🐢'},
 (function(){
   const A=[['技術力',62,1],['地頭',55,1],['営業力',21],['マネジメント力',38],['育成力',44],['企画力',47],['事務力',30],['粘り強さ',58]];
   document.getElementById('abil').innerHTML=A.map(([k,v,m])=>`<div class="ab ${m?'main':''}"><span>${k}</span><div class="bar"><i style="width:${v}%"></i></div><span class="n v">${v}</span></div>`).join('');
-  const P=[['田中（部長）','var(--good)','良い'],['渡辺','var(--good)','良い'],['加藤','var(--mid)','ふつう'],['高橋','#fff','？']];
+  const P=[['田中（部長）','var(--good)','良い'],['渡辺','var(--good)','良い'],['加藤','var(--mid)','ふつう'],['高橋','#fff','まだわからない']];
   document.getElementById('pals').innerHTML=P.map(([n,c,t])=>`<span class="pal"><span class="dot" style="background:${c};border:1px solid ${c==='#fff'?'var(--mid)':c}"></span>${n}　<span style="color:var(--muted)">${t}</span></span>`).join('');
 })();
 
