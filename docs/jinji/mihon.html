@@ -4,139 +4,230 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Inter:wght@600;700&display=swap">
 <style>
-/* 配置：iPhone縦画面の見本を4枚、遊ぶ順に横へ並べる（せまい画面では縦に1列）。会社の資料のような白と紺、相性だけ緑・赤 */
+/* 配置：iPhone縦画面の見本を7枚、遊ぶ順に並べる（せまい画面では縦に1列）。会社の資料のような白と紺、相性だけ緑・赤 */
 :root{
-  --paper:#ffffff; --ground:#eef1f6; --navy:#1b2a4a; --navy2:#2d4270; --ink:#26324a; --muted:#66738c;
-  --line:#d5dbe6; --soft:#f5f7fb; --good:#2f9e5b; --mid:#a3acbb; --bad:#d2463f; --warn:#d98a1c;
+  --paper:#ffffff; --ground:#eceff5; --navy:#1b2a4a; --navy2:#2d4270; --ink:#26324a; --muted:#66738c;
+  --line:#d8dee8; --soft:#f4f6fa; --good:#2f9e5b; --mid:#a3acbb; --bad:#d2463f; --warn:#d98a1c;
+  --goodbg:rgba(47,158,91,.07); --badbg:rgba(210,70,63,.06);
   --body:"Noto Sans JP","Hiragino Sans","Hiragino Kaku Gothic ProN",system-ui,sans-serif;
   --num:"Inter","Noto Sans JP","Hiragino Sans",system-ui,sans-serif;
   color-scheme:light;
 }
 html,body{background:var(--ground);color:var(--ink)}
 body{font-family:var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px}
-.intro{max-width:760px;margin:0 auto 28px;display:grid;gap:8px}
+.intro{max-width:780px;margin:0 auto 30px;display:grid;gap:8px}
 .intro h1{margin:0;font-size:24px;color:var(--navy);text-wrap:balance}
 .intro p{margin:0;line-height:1.75;color:var(--muted);font-size:14px}
-.wall{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),350px));justify-content:center;gap:40px 28px}
-figure{margin:0;display:grid;gap:12px;min-width:0}
-figcaption{display:grid;gap:4px;font-size:13px;line-height:1.6;color:var(--muted)}
+.wall{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),350px));justify-content:center;gap:44px 28px}
+figure{margin:0;display:grid;gap:12px;align-content:start;min-width:0}
+figcaption{display:grid;gap:4px;font-size:13px;line-height:1.65;color:var(--muted)}
 figcaption b{color:var(--navy);font-size:15px}
-.ph{background:var(--paper);border:1px solid var(--line);border-radius:28px;overflow:hidden;height:720px;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(27,42,74,.10);position:relative}
+.ph{background:var(--paper);border:1px solid var(--line);border-radius:30px;overflow:hidden;height:720px;display:flex;flex-direction:column;box-shadow:0 12px 32px rgba(27,42,74,.12);position:relative}
 .n{font-family:var(--num);font-weight:700;font-variant-numeric:tabular-nums}
+.f{display:inline-block;line-height:0;flex:none}
 
 /* 上の帯 */
-.top{background:var(--navy);color:#fff;padding:14px 16px 12px;display:grid;gap:8px}
-.top .r1{display:flex;align-items:baseline;gap:10px;font-size:13px}
-.top .r1 .date{font-size:17px}
-.top .r1 .gear{margin-left:auto;font-size:12px;opacity:.75;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:2px 8px}
-.top .r2{display:flex;gap:16px;font-size:12px;color:#c6d0e4}
-.top .r2 span b{color:#fff;font-size:14px;margin-left:4px}
-.goal{font-size:12px;background:rgba(255,255,255,.1);border-radius:6px;padding:5px 8px;color:#dfe6f3}
+.top{background:var(--navy);color:#fff;padding:14px 16px 12px;display:grid;gap:9px}
+.r1{display:flex;align-items:baseline;gap:10px;font-size:13px;min-width:0}
+.r1 .date{font-size:17px}
+.r1 .co{opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r1 .gear{margin-left:auto;font-size:12px;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:2px 9px;white-space:nowrap}
+.r2{display:flex;gap:14px;font-size:11.5px;color:#c6d0e4;flex-wrap:wrap}
+.r2 b{color:#fff;font-size:14px;margin-left:4px}
+.goal{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:12px;background:rgba(255,255,255,.09);border-radius:7px;padding:6px 9px;color:#dfe6f3}
 .goal b{color:#fff}
+.goal .gb{height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+.goal .gb i{display:block;height:100%;background:#7fd3a1}
 
 /* 下のメニュー */
 .foot{margin-top:auto;border-top:1px solid var(--line);background:var(--paper);padding:8px 10px 12px;display:grid;gap:8px}
 .tabs{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-size:11px;color:var(--muted)}
-.tabs div{display:grid;gap:3px;justify-items:center}
-.tabs svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7}
+.tabs div{display:grid;gap:3px;justify-items:center;position:relative}
+.tabs svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .tabs .on{color:var(--navy);font-weight:700}
-.next{background:var(--navy);color:#fff;border-radius:10px;text-align:center;padding:11px;font-weight:700;font-size:15px}
+.tabs .badge{position:absolute;top:-3px;left:calc(50% + 6px);background:var(--bad);color:#fff;font-family:var(--num);font-size:9px;font-weight:700;border-radius:8px;padding:0 4px;line-height:14px}
+.next{background:var(--navy);color:#fff;border-radius:11px;text-align:center;padding:12px;font-weight:700;font-size:15px}
 
 /* 組織図 */
-.org{flex:1;position:relative;overflow:hidden;background:
-  linear-gradient(var(--soft) 1px,transparent 1px) 0 0/100% 24px,var(--paper)}
+.org{flex:1;position:relative;overflow:hidden;background:radial-gradient(circle,#dfe4ee 1px,transparent 1.3px) 0 0/14px 14px,var(--paper)}
 .org svg.wires{position:absolute;left:0;top:0}
-.node{position:absolute;transform:translateX(-50%);display:grid;justify-items:center;gap:2px;font-size:10px;color:var(--ink);white-space:nowrap}
-.dept{position:absolute;transform:translateX(-50%);background:var(--paper);border:1.5px solid var(--navy2);border-radius:8px;padding:4px 8px;font-size:11px;font-weight:700;color:var(--navy);display:flex;gap:6px;align-items:baseline;white-space:nowrap}
-.dept .cap{font-family:var(--num);font-size:11px;color:var(--muted);font-weight:600}
-.dept .cap.short{color:var(--warn)}
-.ka{position:absolute;border:1.5px solid;border-radius:10px;padding:16px 4px 4px}
-.ka .kn{position:absolute;top:-9px;left:8px;background:var(--paper);padding:0 4px;font-size:10px;font-weight:700}
-.ka.g{border-color:var(--good)} .ka.g .kn{color:var(--good)}
-.ka.m{border-color:var(--mid)} .ka.m .kn{color:var(--muted)}
-.ka.b{border-color:var(--bad)} .ka.b .kn{color:var(--bad)}
-.lift{filter:drop-shadow(0 6px 8px rgba(27,42,74,.35));transform:translateX(-50%) scale(1.15)}
-.tip{position:absolute;background:var(--navy);color:#fff;border-radius:8px;padding:7px 9px;font-size:11px;line-height:1.5;width:150px}
-.tip b{color:#9fe0b8}
-.tip .bd{color:#ffb3ae}
-.zoom{position:absolute;right:10px;bottom:10px;display:grid;gap:4px}
-.zoom div{width:28px;height:28px;border:1px solid var(--line);border-radius:6px;background:var(--paper);display:grid;place-items:center;color:var(--muted);font-size:16px}
+.node{position:absolute;transform:translateX(-50%);display:grid;justify-items:center;gap:1px;font-size:10px;color:var(--ink);white-space:nowrap;line-height:1.35}
+.node .role{color:var(--muted);font-size:9.5px}
+.node.me span:not(.role){font-weight:700;color:var(--navy)}
+.dept{position:absolute;transform:translateX(-50%);background:var(--paper);border:1.5px solid var(--navy2);border-radius:8px;padding:3px 8px 4px;font-size:11px;font-weight:700;color:var(--navy);display:grid;justify-items:center;gap:2px;white-space:nowrap;box-shadow:0 1px 0 var(--line)}
+.dept .cap{display:flex;gap:4px;align-items:center;font-family:var(--num);font-size:10px;color:var(--muted);font-weight:600}
+.dept .cap i{display:block;width:34px;height:4px;border-radius:2px;background:var(--soft);overflow:hidden;border:1px solid var(--line)}
+.dept .cap i b{display:block;height:100%;background:var(--navy2)}
+.dept.short{border-color:var(--warn)}
+.dept.short .cap{color:var(--warn)} .dept.short .cap i b{background:var(--warn)}
+.ka{position:absolute;border:1.5px solid;border-radius:10px}
+.ka .kn{position:absolute;top:-9px;left:7px;background:var(--paper);padding:0 4px;font-size:10px;font-weight:700;border-radius:4px}
+.ka.g{border-color:var(--good);background:var(--goodbg)} .ka.g .kn{color:var(--good)}
+.ka.b{border-color:var(--bad);background:var(--badbg)} .ka.b .kn{color:var(--bad)}
+.ka.drop{box-shadow:0 0 0 3px rgba(45,66,112,.18)}
+.lift{transform:translateX(-50%) scale(1.18);filter:drop-shadow(0 8px 8px rgba(27,42,74,.35))}
+.chip{position:absolute;background:var(--navy);color:#fff;border-radius:7px;padding:4px 7px;font-size:10.5px;white-space:nowrap;display:flex;gap:7px;align-items:center;box-shadow:0 3px 8px rgba(27,42,74,.25)}
+.chip .o{color:#8fe0b0;font-weight:700} .chip .x{color:#ffaaa4;font-weight:700}
+.chip.red{background:var(--bad)}
 .legend{position:absolute;left:0;right:0;top:0;font-size:10px;color:var(--muted);display:flex;justify-content:center;gap:12px;background:var(--paper);padding:5px 8px;border-bottom:1px solid var(--line)}
 .legend i{display:inline-block;width:16px;height:0;border-top:2.5px solid;vertical-align:middle;margin-right:4px}
+.zoom{position:absolute;right:10px;bottom:10px;display:grid;gap:4px}
+.zoom div{width:28px;height:28px;border:1px solid var(--line);border-radius:7px;background:var(--paper);display:grid;place-items:center;color:var(--muted);font-size:16px}
+.hint{position:absolute;left:10px;bottom:10px;font-size:10.5px;color:var(--navy);background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:5px 8px}
 
-/* 社員カード */
-.sheet{flex:1;overflow:hidden;padding:16px;display:grid;align-content:start;gap:14px}
-.who{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
-.who h2{margin:0;font-size:19px;color:var(--navy)}
-.who .meta{font-size:12px;color:var(--muted);line-height:1.6}
-.wish{font-size:12px;background:var(--soft);border-radius:8px;padding:7px 10px;color:var(--ink)}
-.gauges{display:grid;gap:6px}
-.g{display:grid;grid-template-columns:4.5em 1fr 2.2em;gap:8px;align-items:center;font-size:12px}
+/* 共通の部品 */
+.body{flex:1;overflow:hidden;padding:16px;display:grid;align-content:start;gap:14px}
+.h3{font-size:12px;font-weight:700;color:var(--navy);letter-spacing:.04em;border-bottom:1px solid var(--line);padding-bottom:4px;display:flex;justify-content:space-between;align-items:baseline}
+.h3 small{font-weight:500;color:var(--muted);letter-spacing:0}
 .bar{height:8px;border-radius:4px;background:var(--soft);border:1px solid var(--line);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--navy2)}
 .bar.warn i{background:var(--warn)}
+.pill{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:20px;padding:1px 8px;font-size:11px;color:var(--ink);background:var(--paper);white-space:nowrap}
+.pill.warn{border-color:var(--warn);color:var(--warn)}
+.pill.bad{border-color:var(--bad);color:var(--bad)}
+.pill.good{border-color:var(--good);color:var(--good)}
+.pill.navy{background:var(--navy);border-color:var(--navy);color:#fff}
+
+/* 社員カード */
+.who{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+.who h2{margin:0;font-size:19px;color:var(--navy)}
+.who .meta{font-size:12px;color:var(--muted);line-height:1.65}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.gauges{display:grid;gap:6px}
+.g{display:grid;grid-template-columns:4em 1fr 2.2em;gap:8px;align-items:center;font-size:12px}
 .g .v{text-align:right;font-size:12px}
-.h3{font-size:12px;font-weight:700;color:var(--navy);letter-spacing:.04em;border-bottom:1px solid var(--line);padding-bottom:4px}
 .abil{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
-.ab{display:grid;grid-template-columns:5.6em 1fr 1.8em;gap:6px;align-items:center;font-size:11.5px}
+.ab{display:grid;grid-template-columns:5.8em 1fr 1.7em 1.6em;gap:5px;align-items:center;font-size:11.5px}
 .ab.main{font-weight:700;color:var(--navy)}
 .ab .bar{height:6px}
 .ab .v{text-align:right}
-.pals{display:flex;flex-wrap:wrap;gap:8px}
-.pal{display:flex;align-items:center;gap:5px;font-size:11.5px;border:1px solid var(--line);border-radius:20px;padding:2px 9px 2px 3px}
-.dot{width:8px;height:8px;border-radius:50%}
+.ab .up{font-family:var(--num);font-size:10px;color:var(--good);font-weight:700}
+.pals{display:flex;flex-wrap:wrap;gap:6px}
+.pal{display:flex;align-items:center;gap:5px;font-size:11.5px;border:1px solid var(--line);border-radius:20px;padding:2px 9px 2px 2px}
+.pal .s{font-weight:700}
+.hist{display:grid;gap:4px;font-size:11.5px;color:var(--muted)}
+.hist div{display:grid;grid-template-columns:5.6em 1fr;gap:8px}
+.hist b{color:var(--ink);font-weight:500}
 .btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .btn{border:1.5px solid var(--navy);color:var(--navy);border-radius:10px;text-align:center;padding:9px 0;font-weight:700;font-size:13px}
-.btn.fill{background:var(--navy);color:#fff}
+
+/* 採用 */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:3px;font-size:12px;text-align:center;color:var(--muted)}
+.seg div{padding:6px 0;border-radius:7px}
+.seg .on{background:var(--paper);color:var(--navy);font-weight:700;box-shadow:0 1px 2px rgba(27,42,74,.12)}
+.ad{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12px}
+.ad .amt{font-size:20px;color:var(--navy)}
+.ad .sm{grid-column:1/-1;color:var(--muted);font-size:11px}
+.apl{display:grid;gap:8px}
+.ap{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:9px 10px}
+.ap .nm{font-size:13.5px;font-weight:700;color:var(--navy)}
+.ap .mt{font-size:11px;color:var(--muted)}
+.ap .gr{display:flex;gap:8px;margin-top:3px;font-size:11px;flex-wrap:wrap}
+.ap .gr b{font-family:var(--num);color:var(--navy)}
+.ap .st{display:grid;gap:4px;justify-items:end}
+.ap.hot{border-color:var(--navy2);box-shadow:0 0 0 1px var(--navy2)}
 
 /* 面接 */
 .cv{padding:14px 16px;border-bottom:1px solid var(--line);display:grid;gap:10px;background:var(--soft)}
-.step{font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
-.step b{color:var(--navy)}
-.rng{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}
-.rg{display:grid;grid-template-columns:5.6em 1fr;gap:6px;align-items:center;font-size:11.5px}
-.track{position:relative;height:8px;border-radius:4px;background:var(--paper);border:1px solid var(--line)}
-.track i{position:absolute;top:-1px;bottom:-1px;border-radius:4px;background:rgba(45,66,112,.35)}
+.step{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+.dots{display:flex;gap:5px;align-items:center}
+.dots i{width:22px;height:4px;border-radius:2px;background:var(--line)}
+.dots i.on{background:var(--navy2)}
+.rng{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.rg{display:grid;grid-template-columns:5.8em 1fr;gap:6px;align-items:center;font-size:11.5px}
+.track{position:relative;height:9px;border-radius:5px;background:var(--paper);border:1px solid var(--line)}
+.track i{position:absolute;top:-1px;bottom:-1px;border-radius:5px;background:rgba(45,66,112,.28)}
 .track i.narrow{background:var(--navy2)}
-.animals{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
-.animals span{border:1px solid var(--line);background:var(--paper);border-radius:14px;padding:1px 8px;color:var(--ink)}
-.animals span.x{text-decoration:line-through;color:var(--mid)}
+.animals{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.animals .pill.x{text-decoration:line-through;color:var(--mid)}
 .talk{flex:1;padding:14px 16px;display:grid;align-content:start;gap:10px;overflow:hidden}
 .q{justify-self:end;background:var(--navy);color:#fff;border-radius:14px 14px 4px 14px;padding:8px 12px;font-size:13px;max-width:80%}
 .a{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start}
-.a p{margin:0;background:var(--soft);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:8px 12px;font-size:13px;line-height:1.65}
-.learn{font-size:12px;color:var(--good);font-weight:700;padding-left:44px}
+.a p{margin:0;background:var(--soft);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:8px 12px;font-size:13px;line-height:1.7}
+.memo{margin-left:44px;border-left:3px solid var(--good);background:var(--goodbg);padding:6px 10px;font-size:12px;display:grid;gap:2px;border-radius:0 8px 8px 0}
+.memo small{color:var(--muted);font-size:10.5px}
+.memo b{color:var(--good)}
 .qs{padding:10px 16px 14px;border-top:1px solid var(--line);display:grid;gap:6px}
 .qs .lbl{font-size:11px;color:var(--muted)}
-.qbtn{border:1px solid var(--navy2);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--navy);display:flex;justify-content:space-between;gap:8px}
-.qbtn small{color:var(--muted);font-size:11px;white-space:nowrap}
+.qbtn{border:1px solid var(--navy2);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--navy);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.qbtn small{color:var(--muted);font-size:10.5px;white-space:nowrap}
+
+/* できごと */
+.dim{position:absolute;inset:0;background:rgba(20,30,52,.55);display:grid;align-content:center;padding:0 16px}
+.modal{background:var(--paper);border-radius:18px;padding:18px 16px 16px;display:grid;gap:13px;box-shadow:0 18px 40px rgba(0,0,0,.3)}
+.modal .kind{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted)}
+.modal h2{margin:0;font-size:18px;color:var(--navy);text-wrap:balance}
+.say{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.say p{margin:0;background:var(--soft);border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:9px 12px;font-size:13px;line-height:1.7}
+.facts{display:grid;gap:5px;font-size:12px;border-top:1px solid var(--line);padding-top:10px}
+.facts div{display:grid;grid-template-columns:4.5em 1fr;gap:8px}
+.facts .k{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{border:1.5px solid var(--navy2);border-radius:11px;padding:9px 12px;display:grid;gap:2px}
+.opt b{font-size:13.5px;color:var(--navy)}
+.opt small{font-size:11px;color:var(--muted)}
+.opt.quiet{border-color:var(--line)}
+.opt.quiet b{color:var(--muted)}
+.behind{flex:1;position:relative;filter:blur(1.5px);opacity:.7}
 
 /* 月報 */
-.paper{flex:1;padding:18px 18px 10px;display:grid;align-content:start;gap:14px;overflow:hidden}
-.mast{display:grid;gap:2px;border-bottom:2px solid var(--navy);padding-bottom:8px}
-.mast .t{font-size:20px;font-weight:700;color:var(--navy)}
-.mast .s{font-size:11px;color:var(--muted)}
-.sales{display:flex;align-items:baseline;gap:8px}
-.sales .big{font-size:30px;color:var(--navy)}
-.sales .up{color:var(--good);font-size:14px}
-.spark{width:100%;height:46px}
-.rows{display:grid;gap:7px}
-.row{display:grid;grid-template-columns:4em 1fr auto;gap:8px;font-size:12.5px;align-items:baseline}
-.row .k{color:var(--muted)}
-.row .d{font-size:12px}
-.row .d.up{color:var(--good)} .row .d.dn{color:var(--bad)}
-.news{display:grid;gap:8px}
-.it{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;font-size:12.5px;line-height:1.5}
-.mk{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700}
-.counts{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;border:1px solid var(--line);border-radius:10px;padding:8px 0}
-.counts div{display:grid;gap:2px;font-size:11px;color:var(--muted)}
-.counts b{font-size:18px;color:var(--navy)}
-.more{font-size:11px;color:var(--muted);text-align:center}
+.paper{flex:1;padding:16px 18px 10px;display:grid;align-content:start;gap:13px;overflow:hidden}
+.mast{display:grid;grid-template-columns:1fr auto;align-items:end;border-bottom:3px double var(--navy);padding-bottom:7px}
+.mast .t{font-size:21px;font-weight:700;color:var(--navy);letter-spacing:.06em}
+.mast .s{font-size:10.5px;color:var(--muted);text-align:right;line-height:1.5}
+.lead{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;background:var(--soft);border-radius:10px;padding:10px}
+.lead .k{font-size:10px;color:var(--muted)}
+.lead .hd{font-size:14px;font-weight:700;color:var(--navy);line-height:1.5}
+.lead .fs{display:flex}
+.lead .fs .f+.f{margin-left:-10px}
+.sales{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+.sales .lbl{font-size:11px;color:var(--muted)}
+.sales .big{font-size:26px;color:var(--navy);line-height:1.1}
+.sales .up{color:var(--good);font-size:12px}
+.spark{width:100%;height:44px}
+.tbl{display:grid;font-size:12px}
+.tbl .tr{display:grid;grid-template-columns:2.6em 1fr 3.4em 3.2em;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--soft)}
+.tbl .th{font-size:10px;color:var(--muted);border-bottom:1px solid var(--line)}
+.tbl .k{font-weight:700;color:var(--navy)}
+.tbl .d{text-align:right;font-family:var(--num);font-weight:700;font-size:11.5px}
+.tbl .d.up{color:var(--good)} .tbl .d.dn{color:var(--bad)}
+.tbl .hc{font-family:var(--num);font-size:11px;color:var(--muted)}
+.tbl .hc.short{color:var(--warn);font-weight:700}
+.news{display:grid;gap:7px}
+.it{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;font-size:12.5px;line-height:1.45}
+.mk{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:10.5px;font-weight:700}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;border:1px solid var(--line);border-radius:10px;padding:7px 0}
+.counts div{display:grid;gap:1px;font-size:10.5px;color:var(--muted)}
+.counts b{font-size:17px;color:var(--navy)}
+
+/* 会社 */
+.boss{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.boss p{margin:0;background:var(--soft);border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:8px 11px;font-size:12.5px;line-height:1.65}
+.req{display:grid;gap:7px}
+.rq{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:12px;align-items:center}
+.rq .bar{grid-column:1/-1;height:6px}
+.rank{display:grid;font-size:12px}
+.rank .row{display:grid;grid-template-columns:1.6em 1fr 4.6em 3.6em;gap:8px;align-items:center;padding:5px 2px;border-bottom:1px solid var(--soft)}
+.rank .row .no{font-family:var(--num);font-weight:700;color:var(--muted);text-align:right}
+.rank .row .sv{text-align:right;font-family:var(--num);font-size:11.5px;font-weight:600}
+.rank .row .pp{text-align:right;font-family:var(--num);font-size:11px;color:var(--muted)}
+.rank .row .tg{font-size:10px;color:var(--muted);margin-left:6px}
+.rank .row.me{background:var(--goodbg);border-radius:6px;font-weight:700;color:var(--navy)}
+.rank .row.me .no{color:var(--good)}
+.rank .row.mv{color:var(--muted);font-size:11px;text-align:center;grid-template-columns:1fr}
+.miles{display:grid;gap:6px}
+.ml{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:12px}
+.ml .ck{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:10px;color:#fff}
+.ml.done .ck{background:var(--good);border-color:var(--good)}
+.ml.done span{color:var(--muted)}
+.ml.now .ck{border-color:var(--navy2)}
+.ml.now span{font-weight:700;color:var(--navy)}
+.ml small{font-family:var(--num);font-size:11px;color:var(--muted)}
 </style>
 
 <div class="intro">
-  <h1>人事のゲーム　動かない見本（2つ目の版）</h1>
-  <p>企画書（docs/jinji/kikaku.md）の画面を、iPhoneの縦画面で4枚並べました。名前・数字・顔はすべて見本です。2つ目の版では、日本語の決まり（docs/jinji/nihongo.md）で画面の言葉を直しました。</p>
+  <h1>人事のゲーム　動かない見本（3つ目の版）</h1>
+  <p>企画書（docs/jinji/kikaku.md）の画面を、iPhoneの縦画面で7枚並べました。名前・数字・顔はすべて見本で、7枚とも同じ「2年目9月」の会社です。3つ目の版では、顔と組織図を描き直し、採用・できごと・会社の画面を足しました。</p>
 </div>
 
 <div class="wall">
@@ -145,228 +236,362 @@ figcaption b{color:var(--navy);font-size:15px}
 <figure>
 <div class="ph">
   <div class="top">
-    <div class="r1"><span class="n date">2年目 9月</span><span>株式会社ミナトソフト</span><span class="gear">設定</span></div>
-    <div class="r2"><span>採用予算<b class="n">420万</b></span><span>面接・面談 残り<b class="n">5回</b></span><span>社員<b class="n">17人</b></span></div>
-    <div class="goal">目標：<b>社員20人</b>　あと3人</div>
+    <div class="r1"><span class="n date">2年目 9月</span><span class="co">株式会社ミナトソフト</span><span class="gear">設定</span></div>
+    <div class="r2"><span>採用予算<b class="n">420万</b></span><span>面接・面談 残り<b class="n">5回</b></span></div>
+    <div class="goal"><span>目標 <b>社員20人</b></span><span class="gb"><i style="width:85%"></i></span><span class="n">17/20</span></div>
   </div>
   <div class="org" id="org"></div>
   <div class="foot">
-    <div class="tabs" id="tabs1"></div>
+    <div class="tabs" data-on="0" data-badge="1:2"></div>
     <div class="next">次の月へ</div>
   </div>
 </div>
-<figcaption><b>メイン画面（組織図）</b>社長から下へ、部→課→社員と枝分かれします。上司との線と課の枠の色で相性がわかります。いまは鈴木を長押しして開発2課へ運んでいるところで、○×と＋−の目安が出ています。</figcaption>
+<figcaption><b>1. メイン画面（組織図）</b>社長から下へ、部→課→社員と枝分かれします。課の枠の色がまとまり、上司との線の色が相性です。いまは鈴木を長押しして、営業部から開発2課へ運んでいるところ。置き先の課に○×と＋、元の部に−が出ます。</figcaption>
 </figure>
 
 <!-- 2. 社員カード -->
 <figure>
 <div class="ph">
   <div class="top">
-    <div class="r1"><span class="n date">2年目 9月</span><span>社員</span><span class="gear">閉じる</span></div>
+    <div class="r1"><span class="n date">2年目 9月</span><span class="co">社員</span><span class="gear">閉じる</span></div>
   </div>
-  <div class="sheet">
+  <div class="body">
     <div class="who">
-      <div id="cardFace"></div>
+      <span class="f" data-s="68" data-f='{"h":3,"hc":1,"sk":0,"m":0,"c":2,"a":"🐢"}'></span>
       <div>
         <h2>佐藤 美咲</h2>
-        <div class="meta">開発部 開発1課　主任<br><span class="n">29</span>歳　入社 <span class="n">1</span>年目 6月　月給 <span class="n">38</span>万</div>
+        <div class="meta">開発部 開発1課　主任<br><span class="n">29</span>歳　月給 <span class="n">38</span>万</div>
       </div>
     </div>
-    <div class="wish">希望：企画をやりたい</div>
+    <div class="tags"><span class="pill">🐢 カメ・慎重</span><span class="pill">希望：企画をやりたい</span></div>
     <div class="gauges">
       <div class="g"><span>やる気</span><div class="bar"><i style="width:72%"></i></div><span class="n v">72</span></div>
       <div class="g"><span>忙しさ</span><div class="bar warn"><i style="width:64%"></i></div><span class="n v">64</span></div>
       <div class="g"><span>愛着</span><div class="bar"><i style="width:48%"></i></div><span class="n v">48</span></div>
     </div>
-    <div class="h3">能力</div>
+    <div class="h3">能力<small>先月からの伸び</small></div>
     <div class="abil" id="abil"></div>
     <div class="h3">相性（開発1課）</div>
     <div class="pals" id="pals"></div>
+    <div class="h3">経歴</div>
+    <div class="hist">
+      <div><span class="n">1年目 6月</span><b>中途で入社（開発部）</b></div>
+      <div><span class="n">2年目 4月</span><b>主任に昇進</b></div>
+      <div><span class="n">2年目 4月</span><b>加藤の指導役</b></div>
+    </div>
     <div class="btns"><div class="btn">面談</div><div class="btn">昇進</div><div class="btn">指導役</div></div>
   </div>
 </div>
-<figcaption><b>社員カード</b>組織図で顔をタップすると出ます。上に顔と状態、下に能力8つと相性。太字は開発で使う能力です。動物はカメ（慎重）。高橋とはまだ相性がわかっていません。</figcaption>
+<figcaption><b>2. 社員カード</b>組織図で顔をタップすると出ます。太字は開発で使う能力（技術力と地頭）。高橋とはまだ相性がわかっていません。経歴には入社からの出来事が残ります。</figcaption>
 </figure>
 
-<!-- 3. 面接 -->
+<!-- 3. 採用：応募者の一覧 -->
 <figure>
 <div class="ph">
   <div class="top">
-    <div class="r1"><span class="n date">2年目 9月</span><span>採用</span><span class="gear">キャンセル</span></div>
+    <div class="r1"><span class="n date">2年目 9月</span><span class="co">採用</span><span class="gear">閉じる</span></div>
+    <div class="r2"><span>採用予算<b class="n">420万</b></span><span>面接・面談 残り<b class="n">5回</b></span></div>
+  </div>
+  <div class="body">
+    <div class="seg"><div class="on">中途</div><div>新卒</div><div>求人</div></div>
+    <div class="ad">
+      <span>今月の求人広告</span><span class="n amt">40万</span>
+      <span class="sm">応募 <b class="n">4</b>人</span>
+    </div>
+    <div class="h3">応募者<small><span class="n">4</span>人</small></div>
+    <div class="apl">
+      <div class="ap hot">
+        <span class="f" data-s="44" data-f='{"h":0,"hc":0,"sk":2,"m":1,"g":1,"c":4}'></span>
+        <div><div class="nm">山本 聡</div><div class="mt"><span class="n">34</span>歳　経験者　希望：開発</div><div class="gr"><span>技術力 <b>B〜A</b></span><span>粘り強さ <b>A</b></span></div></div>
+        <div class="st"><span class="pill navy">一次面接中</span><span class="pill warn">あと1か月</span></div>
+      </div>
+      <div class="ap">
+        <span class="f" data-s="44" data-f='{"h":1,"hc":4,"sk":0,"m":0,"c":1}'></span>
+        <div><div class="nm">岡田 彩</div><div class="mt"><span class="n">27</span>歳　経験者　希望：経理</div><div class="gr"><span>事務力 <b>B〜A</b></span><span>地頭 <b>C〜A</b></span></div></div>
+        <div class="st"><span class="pill good">最終面接へ</span><span class="pill">あと2か月</span></div>
+      </div>
+      <div class="ap">
+        <span class="f" data-s="44" data-f='{"h":2,"hc":2,"sk":1,"m":0,"c":3}'></span>
+        <div><div class="nm">西村 拓也</div><div class="mt"><span class="n">23</span>歳　未経験　希望：営業</div><div class="gr"><span>営業力 <b>D〜B</b></span><span>希望の月給 <b>24万</b></span></div></div>
+        <div class="st"><span class="pill">書類のみ</span><span class="pill">あと2か月</span></div>
+      </div>
+      <div class="ap">
+        <span class="f" data-s="44" data-f='{"h":4,"hc":3,"sk":1,"m":1,"c":0,"g":1}'></span>
+        <div><div class="nm">石井 誠</div><div class="mt"><span class="n">48</span>歳　経験者　希望：企画</div><div class="gr"><span>企画力 <b>B〜S</b></span><span>マネジメント力 <b>B〜A</b></span></div></div>
+        <div class="st"><span class="pill bad">他社も内定</span><span class="pill warn">あと1か月</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><div class="tabs" data-on="1" data-badge="1:2"></div></div>
+</div>
+<figcaption><b>3. 採用（応募者の一覧）</b>求人は広告の金額だけ決めます。右下は返事の期限で、近い人に色がつきます。能力は履歴書の幅（D〜S）で出て、面接で探った項目だけ幅がせまくなります。</figcaption>
+</figure>
+
+<!-- 4. 面接 -->
+<figure>
+<div class="ph">
+  <div class="top">
+    <div class="r1"><span class="n date">2年目 9月</span><span class="co">一次面接</span><span class="gear">キャンセル</span></div>
   </div>
   <div class="cv">
-    <div class="step"><span><b>一次面接</b>　質問 <span class="n">1</span>/<span class="n">2</span></span><span>返事の期限 あと<b class="n">1</b>か月</span></div>
+    <div class="step"><span class="dots">質問<i class="on"></i><i></i>　最終面接<i></i></span><span>返事の期限 あと<b class="n">1</b>か月</span></div>
     <div class="who">
-      <div id="cvFace"></div>
+      <span class="f" data-s="50" data-f='{"h":0,"hc":0,"sk":2,"m":1,"g":1,"c":4}'></span>
       <div><h2 style="font-size:17px">山本 聡</h2><div class="meta"><span class="n">34</span>歳　経験者　希望：開発</div></div>
     </div>
     <div class="rng" id="rng"></div>
-    <div class="animals">動物の候補<span>🐶 イヌ</span><span>🐢 カメ</span><span class="x">🦊 キツネ</span></div>
+    <div class="animals">動物<span class="pill">🐶 イヌ</span><span class="pill">🐢 カメ</span><span class="pill x">🦊 キツネ</span></div>
   </div>
   <div class="talk">
     <div class="q">前の職場で困ったことは？</div>
-    <div class="a"><div id="talkFace"></div><p>納期の前は、後輩の分も引き受けることが多かったです。断るのが苦手で。</p></div>
-    <div class="learn">メモ　粘り強さ：A　キツネではない</div>
+    <div class="a"><span class="f" data-s="36" data-f='{"h":0,"hc":0,"sk":2,"m":1,"g":1,"c":4}'></span><p>納期の前は、後輩の分も引き受けることが多かったです。断るのが苦手で。</p></div>
+    <div class="memo"><small>メモ</small><span>粘り強さ：<b>A</b>　キツネではない</span></div>
   </div>
   <div class="qs">
     <div class="lbl">次の質問　残り1つ</div>
     <div class="qbtn">得意な仕事は？<small>仕事の腕</small></div>
     <div class="qbtn">後輩にはどう接する？<small>育成力・マネジメント力</small></div>
-    <div class="qbtn">希望の給料は？<small>望みの給料</small></div>
+    <div class="qbtn">希望の月給は？<small>望みの月給</small></div>
   </div>
 </div>
-<figcaption><b>面接</b>上に履歴書。能力は幅で出て、質問で探った項目だけ濃くせまくなります。わかったことは面接官のメモとして残ります。下の質問は6つほどの候補から選び、ボタンの右に何がわかるかが出ます。</figcaption>
+<figcaption><b>4. 面接</b>上に履歴書。質問で探った粘り強さだけ、幅がせまく濃くなっています。わかったことは面接官のメモとして残ります。質問を2つ終えると、最終面接に進めるか決めます。</figcaption>
 </figure>
 
-<!-- 4. 月報 -->
+<!-- 5. できごと：退職届け -->
+<figure>
+<div class="ph">
+  <div class="top">
+    <div class="r1"><span class="n date">2年目 9月</span><span class="co">株式会社ミナトソフト</span><span class="gear">設定</span></div>
+    <div class="r2"><span>採用予算<b class="n">420万</b></span><span>面接・面談 残り<b class="n">5回</b></span></div>
+  </div>
+  <div class="behind"><div class="org" style="position:absolute;inset:0" id="org2"></div></div>
+  <div class="dim">
+    <div class="modal">
+      <div class="kind"><span class="pill bad">退職届け</span><span>できごと <span class="n">1</span>/<span class="n">2</span></span></div>
+      <div class="say">
+        <span class="f" data-s="48" data-f='{"h":3,"hc":0,"sk":2,"m":2,"c":2,"a":"🐱"}'></span>
+        <p>来月いっぱいで辞めさせてください。<br>もう決めたことなので。</p>
+      </div>
+      <h2>伊藤が退職届けを出した</h2>
+      <div class="facts">
+        <div><span class="k">部署</span><span>営業部　入社<span class="n">2</span>年目</span></div>
+        <div><span class="k">理由</span><span>中村部長と合わない</span></div>
+        <div><span class="k">仲がいい</span><span>山田</span></div>
+      </div>
+      <div class="opts">
+        <div class="opt"><b>経理部へ異動</b><small>中村部長から離れる　残る見込み：高い</small></div>
+        <div class="opt"><b>話を聞く</b><small>面接・面談 1回　残る見込み：ふつう</small></div>
+        <div class="opt quiet"><b>受け取る</b><small>来月で退社　山田のやる気が下がる</small></div>
+      </div>
+    </div>
+  </div>
+</div>
+<figcaption><b>5. できごと（退職届け）</b>月報のあと、相談や退職届けが1つずつ出ます。理由は前に面談していればわかります。引き止められるのは届けのあと一度だけです。</figcaption>
+</figure>
+
+<!-- 6. 月報 -->
 <figure>
 <div class="ph">
   <div class="paper">
-    <div class="mast"><span class="t">月報　2年目 9月</span><span class="s">株式会社ミナトソフト　人事部</span></div>
-    <div>
-      <div class="sales"><span style="font-size:12px;color:var(--muted)">売上</span><span class="n big">1,240万</span><span class="n up">+8%</span></div>
-      <svg class="spark" id="spark" viewBox="0 0 320 46" preserveAspectRatio="none"></svg>
+    <div class="mast"><span class="t">月報</span><span class="s"><span class="n">2</span>年目<span class="n">9</span>月号（第<span class="n">18</span>号）<br>株式会社ミナトソフト 人事部</span></div>
+    <div class="lead">
+      <span class="fs"><span class="f" data-s="40" data-f='{"h":3,"hc":1,"sk":0,"m":0,"c":2,"a":"🐢"}'></span><span class="f" data-s="40" data-f='{"h":0,"hc":5,"sk":0,"m":0,"c":0,"a":"🐻"}'></span></span>
+      <div><div class="k">今月の話題</div><div class="hd">佐藤と田中の息が合ってきた。開発1課の出来が今年いちばん</div></div>
     </div>
-    <div class="rows">
-      <div class="row"><span class="k">開発</span><span>『やさしい家計簿』更新　出来 <span class="n">72</span>点</span><span class="n d up">+4</span></div>
-      <div class="row"><span class="k">営業</span><span>契約 <span class="n">14</span>件</span><span class="n d up">+3</span></div>
-      <div class="row"><span class="k">経理</span><span><span class="n">1</span>/<span class="n">2</span>人　経費の処理が遅れた</span><span class="n d dn">−</span></div>
+    <div class="sales">
+      <div><div class="lbl">売上</div><div class="n big">1,240万</div><div class="n up">先月より +8%</div></div>
+      <svg class="spark" id="spark" viewBox="0 0 200 44" preserveAspectRatio="none" aria-label="売上の推移（直近12か月）"></svg>
+    </div>
+    <div class="tbl">
+      <div class="tr th"><span>部署</span><span>今月</span><span>人手</span><span style="text-align:right">先月比</span></div>
+      <div class="tr"><span class="k">開発</span><span>『やさしい家計簿』<span class="n">72</span>点</span><span class="hc">7/9人</span><span class="d up">+4</span></div>
+      <div class="tr"><span class="k">営業</span><span>契約 <span class="n">14</span>件</span><span class="hc">5/5人</span><span class="d up">+3</span></div>
+      <div class="tr"><span class="k">人事</span><span>入社 <span class="n">1</span>人</span><span class="hc">3/3人</span><span class="d">±0</span></div>
+      <div class="tr"><span class="k">経理</span><span>経費の処理が遅れた</span><span class="hc short">1/2人</span><span class="d dn">−2</span></div>
     </div>
     <div class="news">
-      <div class="it"><span class="mk" style="background:var(--good)">◎</span><span>佐藤と田中の息が合ってきた（開発1課）</span></div>
       <div class="it"><span class="mk" style="background:var(--bad)">×</span><span>小林と中村がかみ合わない（営業部）</span></div>
       <div class="it"><span class="mk" style="background:var(--navy2)">↑</span><span>鈴木の営業力が上がった（<span class="n">48</span>→<span class="n">51</span>）</span></div>
+      <div class="it"><span class="mk" style="background:var(--navy2)">＋</span><span>井上が入社した（人事部）</span></div>
       <div class="it"><span class="mk" style="background:var(--warn)">!</span><span>伊藤が辞めたがっている</span></div>
     </div>
-    <div class="counts">
-      <div>入社<b class="n">1</b></div><div>退社<b class="n">0</b></div><div>社員<b class="n">17</b></div>
-    </div>
-    <div class="more">できごと <span class="n">2</span>件</div>
+    <div class="counts"><div>入社<b class="n">1</b></div><div>退社<b class="n">0</b></div><div>社員<b class="n">17</b></div></div>
   </div>
-  <div class="foot"><div class="next">次へ</div></div>
+  <div class="foot"><div class="next">できごと <span class="n">2</span>件へ</div></div>
 </div>
-<figcaption><b>月報</b>［次の月へ］のあと最初に出る、社内報のような1枚です。読み終えたら、相談や退職届けなどのできごとが1つずつ出て、組織図に戻ります。</figcaption>
+<figcaption><b>6. 月報</b>［次の月へ］のあと最初に出る、社内報のような1枚です。いちばん大きな話題を上に置き、部署ごとの成果と人手を表で、細かい知らせを下に並べます。</figcaption>
+</figure>
+
+<!-- 7. 会社 -->
+<figure>
+<div class="ph">
+  <div class="top">
+    <div class="r1"><span class="n date">2年目 9月</span><span class="co">会社</span><span class="gear">閉じる</span></div>
+  </div>
+  <div class="body">
+    <div class="h3">社長の要望<small>4月〜9月</small></div>
+    <div class="boss">
+      <span class="f" data-s="44" data-f='{"h":2,"hc":4,"sk":1,"m":0,"g":1,"c":0,"a":"🦅"}'></span>
+      <p>半年で開発をあと3人。経理もそろそろ回らなくなる。</p>
+    </div>
+    <div class="req">
+      <div class="rq"><span>開発を3人増やす</span><span class="n">2/3</span><div class="bar"><i style="width:67%"></i></div></div>
+      <div class="rq"><span>経理を1人増やす</span><span class="n" style="color:var(--warn)">0/1</span><div class="bar warn"><i style="width:4%"></i></div></div>
+    </div>
+    <div class="h3">業界ランキング<small>1年目 12月</small></div>
+    <div class="rank" id="rank"></div>
+    <div class="h3">節目の目標</div>
+    <div class="miles">
+      <div class="ml done"><span class="ck">✓</span><span>社員10人</span><small>1年目 11月</small></div>
+      <div class="ml done"><span class="ck">✓</span><span>4つ目の部署</span><small>2年目 7月</small></div>
+      <div class="ml now"><span class="ck"></span><span>社員20人</span><small>17/20</small></div>
+      <div class="ml"><span class="ck"></span><span>年の売上1億円</span><small>あと4,600万</small></div>
+    </div>
+  </div>
+  <div class="foot"><div class="tabs" data-on="3" data-badge="1:2"></div></div>
+</div>
+<figcaption><b>7. 会社</b>社長の要望の進み具合、業界ランキング（年に一度）、節目の目標をまとめて見ます。ライバル会社はすべて架空で、それぞれ特徴があります。</figcaption>
 </figure>
 
 </div>
 
 <script>
-/* 丸い顔：髪型・髪色・肌・眼鏡・表情の組み合わせ。右下に動物の小さな印 */
+/* 丸い顔：髪型・髪色・肌・服・眼鏡・表情の組み合わせ。右下に動物の小さな印、左上に「新」「!」 */
 const SK=['#f6d7bd','#eec6a4','#e0b089','#c98f66'];
-const HC=['#2b2320','#4a3426','#6b4a2f','#8a8f99','#a0522d','#1f2a44'];
+const HC=['#2b2320','#4a3426','#6b4a2f','#9aa0aa','#a0522d','#1f2a44'];
+const CL=['#2d4270','#5b7aa8','#7a8b6f','#b8695a','#4f5d75','#8c6d9e'];
+let fid=0;
 function face(o,size){
-  const s=size||40, sk=SK[o.sk||0], hc=HC[o.hc||0];
-  let hair='';
-  if(o.h===0) hair=`<path d="M8 19 Q8 6 20 6 Q32 6 32 19 Q29 12 20 12 Q11 12 8 19Z" fill="${hc}"/>`;
-  if(o.h===1) hair=`<path d="M7 24 Q6 6 20 6 Q34 6 33 24 L30 24 Q31 13 20 13 Q10 13 10 24Z" fill="${hc}"/>`;
-  if(o.h===2) hair=`<path d="M9 17 Q10 7 20 7 Q30 7 31 17 Q26 10 15 13 Q12 14 9 17Z" fill="${hc}"/>`;
-  if(o.h===3) hair=`<path d="M7 30 Q4 6 20 6 Q36 6 33 30 L30 30 Q31 13 20 13 Q10 13 10 30Z" fill="${hc}"/>`;
-  const m=o.m===2?'M16 27 Q20 25 24 27':(o.m===1?'M16.5 26.5 L23.5 26.5':'M15.5 25.5 Q20 29.5 24.5 25.5');
-  const brow=o.m===2?`<path d="M13 16.5 L17 17.5 M27 16.5 L23 17.5" stroke="#3a2c25" stroke-width="1.1" stroke-linecap="round"/>`:'';
-  const gl=o.g?`<g fill="none" stroke="#1b2a4a" stroke-width="1.1"><circle cx="15.5" cy="20.5" r="3.6"/><circle cx="24.5" cy="20.5" r="3.6"/><path d="M19.1 20.5 L20.9 20.5"/></g>`:'';
-  const badge=o.a?`<circle cx="33" cy="33" r="6.5" fill="#fff" stroke="#d5dbe6"/><text x="33" y="35.6" font-size="7.5" text-anchor="middle">${o.a}</text>`:'';
-  const ring=o.ring?`<circle cx="20" cy="20" r="18.6" fill="none" stroke="${o.ring}" stroke-width="2"/>`:'';
-  return `<svg width="${s}" height="${s}" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#e9edf4"/><circle cx="20" cy="21" r="12.5" fill="${sk}"/>${hair}${brow}<circle cx="15.5" cy="20.5" r="1.3" fill="#2b2320"/><circle cx="24.5" cy="20.5" r="1.3" fill="#2b2320"/>${gl}<path d="${m}" stroke="#7a3d33" stroke-width="1.3" fill="none" stroke-linecap="round"/>${ring}${badge}</svg>`;
+  const s=size||40, sk=SK[o.sk||0], hc=HC[o.hc||0], cl=CL[o.c||0], id='fc'+(fid++);
+  const back={1:`<path d="M8.5 25 Q7 5.5 20 5.5 Q33 5.5 31.5 25 Z" fill="${hc}"/>`,3:`<path d="M8 31 Q5.5 5.5 20 5.5 Q34.5 5.5 32 31 Z" fill="${hc}"/>`}[o.h]||'';
+  const front=[
+    `<path d="M9.5 17 Q9.5 6.5 20 6.5 Q30.5 6.5 30.5 17 Q27.5 11 20 11.5 Q12.5 11 9.5 17Z" fill="${hc}"/>`,
+    `<path d="M9.3 18 Q10 7 20 7 Q30 7 30.7 18 Q28 12 22 12.5 Q15 12 9.3 18Z" fill="${hc}"/>`,
+    `<path d="M9.5 15.5 Q10.5 6.5 20 6.5 Q29.5 6.5 30.5 15.5 Q25 9.8 15 12.2 Q12 13 9.5 15.5Z" fill="${hc}"/>`,
+    `<path d="M9.3 17 Q10 6.8 20 6.8 Q30 6.8 30.7 17 Q26 10.5 18 12 Q13 12.8 9.3 17Z" fill="${hc}"/>`,
+    `<path d="M9.8 15.5 Q12 8.5 20 8.5 Q28 8.5 30.2 15.5 Q26 11.2 20 11.6 Q14 11.2 9.8 15.5Z" fill="${hc}"/>`
+  ][o.h||0];
+  const mouth=o.m===2?'M17 23.6 Q20 21.8 23 23.6':(o.m===1?'M17.6 23 L22.4 23':'M16.8 21.8 Q20 25 23.2 21.8');
+  const brow=o.m===2?`<path d="M13.6 14.6 L17.4 15.6 M26.4 14.6 L22.6 15.6" stroke="#3a2c25" stroke-width="1.1" stroke-linecap="round"/>`:'';
+  const blush=o.m===0?`<circle cx="13.6" cy="20.6" r="1.7" fill="#e88a7a" opacity=".35"/><circle cx="26.4" cy="20.6" r="1.7" fill="#e88a7a" opacity=".35"/>`:'';
+  const gl=o.g?`<g fill="none" stroke="#1b2a4a" stroke-width="1"><circle cx="16" cy="18" r="3.1"/><circle cx="24" cy="18" r="3.1"/><path d="M19.1 18 L20.9 18"/></g>`:'';
+  const badge=o.a?`<circle cx="33.5" cy="33.5" r="6.3" fill="#fff" stroke="#d8dee8"/><text x="33.5" y="36.1" font-size="7.4" text-anchor="middle">${o.a}</text>`:'';
+  const ring=o.ring?`<circle cx="20" cy="20" r="18.7" fill="none" stroke="${o.ring}" stroke-width="2"/>`:'';
+  const mark=o.st?`<circle cx="6.5" cy="6.5" r="5.2" fill="${o.st==='!'?'#d98a1c':'#2d4270'}" stroke="#fff" stroke-width="1"/><text x="6.5" y="8.8" font-size="6.4" font-weight="700" fill="#fff" text-anchor="middle">${o.st}</text>`:'';
+  return `<svg width="${s}" height="${s}" viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="20" cy="20" r="17.5"/></clipPath></defs>`+
+  `<circle cx="20" cy="20" r="17.5" fill="#e6ebf3"/><g clip-path="url(#${id})">${back}`+
+  `<path d="M5 42 Q6.5 29.5 20 29.5 Q33.5 29.5 35 42Z" fill="${cl}"/><path d="M16.5 29.6 L20 33.5 L23.5 29.6Z" fill="#fff"/>`+
+  `<rect x="17.4" y="25.5" width="5.2" height="5" fill="${sk}"/>`+
+  `<ellipse cx="20" cy="17.8" rx="10.3" ry="10.8" fill="${sk}"/>${front}</g>`+
+  `${brow}${blush}<ellipse cx="16" cy="18" rx="1.15" ry="1.35" fill="#2b2320"/><ellipse cx="24" cy="18" rx="1.15" ry="1.35" fill="#2b2320"/>${gl}`+
+  `<path d="${mouth}" stroke="#7a3d33" stroke-width="1.2" fill="none" stroke-linecap="round"/>${ring}${badge}${mark}</svg>`;
 }
+document.querySelectorAll('.f[data-f]').forEach(el=>{el.innerHTML=face(JSON.parse(el.dataset.f),+el.dataset.s)});
 
-/* 組織図 */
-(function(){
-  const W=358,el=document.getElementById('org');
-  const P=(x,y,o,name,role,extra)=>`<div class="node ${extra||''}" style="left:${x}px;top:${y}px">${face(o,34)}<span>${name}</span>${role?`<span style="color:var(--muted)">${role}</span>`:''}</div>`;
-  const C={g:'var(--good)',m:'var(--mid)',b:'var(--bad)',u:'var(--mid)'};
-  const wire=(x1,y1,x2,y2,c,dash)=>`<path d="M${x1} ${y1} V${(y1+y2)/2} H${x2} V${y2}" stroke="${C[c]}" stroke-width="${c==='m'||c==='u'?1.5:2.5}" fill="none" ${dash?'stroke-dasharray="3 3"':''}/>`;
-  let w='', h='';
-  const Y=26; // 凡例の帯のぶん下げる
-  const L=(d,c,dash)=>`<path d="${d}" stroke="${C[c]}" stroke-width="${c==='g'||c==='b'?2.5:1.5}" fill="none" ${dash?'stroke-dasharray="3 3"':''}/>`;
-  // 社長
-  h+=P(179,Y+4,{h:2,hc:4,sk:1,m:0,g:1,a:'🦅'},'社長 森','');
-  // 部（箱の中心x）
-  const D=[[50,'開発部','8/9'],[140,'営業部','4/4'],[226,'人事部','3/3'],[312,'経理部','1/2',1]];
-  w+=`<path d="M179 ${Y+56} V${Y+66} M50 ${Y+66} H312 M50 ${Y+66} V${Y+76} M140 ${Y+66} V${Y+76} M226 ${Y+66} V${Y+76} M312 ${Y+66} V${Y+76}" stroke="var(--navy2)" stroke-width="1.5" fill="none"/>`;
-  D.forEach(([x,n,c,s])=>{h+=`<div class="dept" style="left:${x}px;top:${Y+76}px">${n}<span class="cap ${s?'short':''}">${c}</span></div>`});
-  const top=Y+108;
+/* 組織図（17人。社長・人事3・開発7・営業5・経理1） */
+function drawOrg(el,dragging){
+  const W=350, Y=28;
+  const C={g:'var(--good)',m:'var(--mid)',b:'var(--bad)'};
+  const L=(d,c,dash)=>`<path d="${d}" stroke="${C[c]}" stroke-width="${c==='m'?1.5:2.5}" fill="none" ${dash?'stroke-dasharray="3 3"':''}/>`;
+  const P=(x,y,o,name,role,cls)=>`<div class="node ${cls||''}" style="left:${x}px;top:${y}px">${face(o,34)}<span>${name}</span>${role?`<span class="role">${role}</span>`:''}</div>`;
+  const Dp=(x,y,n,a,b,short)=>`<div class="dept ${short?'short':''}" style="left:${x}px;top:${y}px">${n}<span class="cap"><i><b style="width:${a/b*100}%"></b></i>${a}/${b}</span></div>`;
+  let w='',h='';
+  h+=P(175,Y+4,{h:2,hc:4,sk:1,m:0,g:1,c:0,a:'🦅'},'社長 森','');
+  const D=[[46,'開発部',7,9],[136,'営業部',dragging?4:5,5],[222,'人事部',3,3],[307,'経理部',1,2,1]];
+  w+=`<path d="M175 ${Y+54} V${Y+68} M46 ${Y+68} H307 M46 ${Y+68} V${Y+76} M136 ${Y+68} V${Y+76} M222 ${Y+68} V${Y+76} M307 ${Y+68} V${Y+76}" stroke="var(--navy2)" stroke-width="1.5" fill="none"/>`;
+  D.forEach(([x,n,a,b,s])=>{h+=Dp(x,Y+76,n,a,b,s)});
+  const top=Y+120;
   // 開発部
-  w+=L(`M50 ${Y+100} V${top}`,'g');
-  h+=P(50,top,{h:0,hc:5,sk:0,m:0,a:'🐻'},'田中','部長');
-  const k1=top+78, k2=k1+158;
-  w+=L(`M50 ${top+64} V${k1}`,'g');
-  h+=`<div class="ka g" style="left:4px;top:${k1}px;width:92px;height:142px"><span class="kn">開発1課</span></div>`;
-  h+=P(28,k1+12,{h:3,hc:1,sk:0,m:0,a:'🐢'},'佐藤','主任');
-  h+=P(72,k1+12,{h:1,hc:0,sk:2,m:0,g:1,a:'🐶'},'高橋','');
-  h+=P(28,k1+76,{h:2,hc:2,sk:1,m:1,a:'🦫'},'渡辺','');
-  h+=P(72,k1+76,{h:0,hc:3,sk:0,m:0,a:'🐧'},'加藤','新人');
-  w+=L(`M50 ${top+64} V${k1} M50 ${k1+142} V${k2}`,'b');
-  h+=`<div class="ka b" style="left:4px;top:${k2}px;width:92px;height:82px"><span class="kn">開発2課</span></div>`;
-  h+=P(28,k2+12,{h:1,hc:5,sk:1,m:2,a:'🦊'},'小川','課長');
-  h+=P(72,k2+12,{h:2,hc:0,sk:3,m:2,a:'🐶'},'吉田','');
+  w+=L(`M46 ${Y+112} V${top}`,'g');
+  h+=P(46,top,{h:0,hc:5,sk:0,m:0,c:0,a:'🐻'},'田中','部長');
+  const k1=top+82, k2=k1+156;
+  w+=L(`M46 ${top+64} V${k1}`,'g');
+  h+=`<div class="ka g" style="left:4px;top:${k1}px;width:86px;height:140px"><span class="kn">開発1課</span></div>`;
+  h+=P(25,k1+12,{h:3,hc:1,sk:0,m:0,c:2,a:'🐢'},'佐藤','主任');
+  h+=P(68,k1+12,{h:1,hc:0,sk:2,m:0,g:1,c:1,a:'🐶'},'高橋','');
+  h+=P(25,k1+76,{h:2,hc:2,sk:1,m:1,c:3,a:'🦫'},'渡辺','');
+  h+=P(68,k1+76,{h:0,hc:3,sk:0,m:0,c:4,a:'🐧',st:'新'},'加藤','');
+  w+=L(`M46 ${k1+140} V${k2}`,'b');
+  h+=`<div class="ka b ${dragging?'drop':''}" style="left:4px;top:${k2}px;width:86px;height:80px"><span class="kn">開発2課</span></div>`;
+  h+=P(25,k2+12,{h:1,hc:5,sk:1,m:2,c:5,a:'🦊'},'小川','課長');
+  h+=P(68,k2+12,{h:2,hc:0,sk:3,m:2,c:1,a:'🐶'},'吉田','');
   // 営業部
-  w+=L(`M140 ${Y+100} V${top}`,'m');
-  h+=P(140,top,{h:0,hc:0,sk:2,m:1,g:1,a:'🐴'},'中村','部長');
-  const s1=top+82;
-  w+=L(`M140 ${top+64} V${top+72} H118 V${s1}`,'m')+L(`M140 ${top+72} H162 V${s1}`,'b');
-  h+=P(118,s1,{h:2,hc:1,sk:0,m:0,a:'🐬'},'山田','');
-  h+=P(162,s1,{h:1,hc:2,sk:1,m:2,a:'🐿'},'小林','');
-  w+=L(`M140 ${top+72} V${s1+62} H140`,'m');
-  h+=P(140,s1+64,{h:3,hc:0,sk:2,m:2,a:'🐱'},'伊藤','');
+  w+=L(`M136 ${Y+112} V${top}`,'m');
+  h+=P(136,top,{h:4,hc:0,sk:2,m:1,g:1,c:0,a:'🐴'},'中村','部長');
+  const s1=top+84;
+  w+=L(`M136 ${top+64} V${top+74} H114 V${s1}`,'m')+L(`M136 ${top+74} H158 V${s1}`,'b')+L(`M136 ${top+74} V${s1+66}`,'b');
+  h+=P(114,s1,{h:2,hc:1,sk:0,m:0,c:3,a:'🐬'},'山田','');
+  h+=P(158,s1,{h:1,hc:2,sk:1,m:2,c:5,a:'🐿'},'小林','');
+  h+=P(136,s1+66,{h:3,hc:0,sk:2,m:2,c:2,a:'🐱',st:'!'},'伊藤','');
+  if(!dragging){ w+=L(`M136 ${top+74} H180 V${s1+66}`,'m'); h+=P(180,s1+66,{h:0,hc:2,sk:0,m:0,c:4,a:'🐬'},'鈴木',''); }
   // 人事部
-  w+=L(`M226 ${Y+100} V${top}`,'g');
-  h+=P(226,top,{h:2,hc:0,sk:1,m:0,g:1,a:'🦉',ring:'var(--navy)'},'あなた','部長');
-  w+=L(`M226 ${top+64} V${top+72} H206 V${s1} M226 ${top+72} H246 V${s1}`,'g');
-  h+=P(206,s1,{h:3,hc:4,sk:0,m:0,a:'🐻'},'松本','');
-  h+=P(246,s1,{h:0,hc:1,sk:3,m:0,a:'🐢'},'井上','');
+  w+=L(`M222 ${Y+112} V${top}`,'g');
+  h+=P(222,top,{h:2,hc:0,sk:1,m:0,g:1,c:0,a:'🦉',ring:'var(--navy)'},'あなた','部長','me');
+  w+=L(`M222 ${top+64} V${top+74} H202 V${s1} M222 ${top+74} H242 V${s1}`,'g');
+  h+=P(202,s1,{h:3,hc:4,sk:0,m:0,c:5,a:'🐻'},'松本','');
+  h+=P(242,s1,{h:0,hc:1,sk:3,m:0,c:3,a:'🐢',st:'新'},'井上','');
   // 経理部
-  w+=L(`M312 ${Y+100} V${top}`,'m',1);
-  h+=P(312,top,{h:1,hc:3,sk:1,m:1,a:'🐶'},'木村','');
-  h+=`<div class="node" style="left:312px;top:${top+46}px;color:var(--warn);font-weight:700">あと1人</div>`;
-  // 運んでいる鈴木（営業部から開発2課へ）
-  h+=P(196,k2-4,{h:0,hc:2,sk:0,m:0,a:'🐬'},'鈴木','営業部から','lift');
-  w+=`<path d="M176 ${k2+14} Q140 ${k2+20} 100 ${k2+36}" stroke="var(--navy2)" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>`;
-  h+=`<div class="tip" style="left:186px;top:${k2-96}px;width:auto;white-space:nowrap">開発2課<br>小川 <b>○</b>　吉田 <span class="bd">×</span><br>開発2課 <b>＋5%</b>　営業部 <span class="bd">−8%</span></div>`;
+  w+=L(`M307 ${Y+112} V${top}`,'m',1);
+  h+=P(307,top,{h:1,hc:3,sk:1,m:1,c:2,a:'🐶'},'木村','');
+  h+=`<div class="node" style="left:307px;top:${top+56}px;color:var(--warn);font-weight:700">あと1人</div>`;
+  if(dragging){
+    h+=P(190,k2+40,{h:0,hc:2,sk:0,m:0,c:4,a:'🐬'},'鈴木','','lift');
+    w+=`<path d="M172 ${k2+58} Q130 ${k2+62} 92 ${k2+52}" stroke="var(--navy2)" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>`;
+    h+=`<div class="chip" style="left:96px;top:${k2+4}px">小川 <span class="o">○</span>吉田 <span class="x">×</span><span class="o">＋5%</span></div>`;
+    h+=`<div class="chip red" style="left:150px;top:${Y+56}px">営業部 −8%</div>`;
+    h+=`<div class="hint">指を離すと異動</div>`;
+  }
   h+=`<div class="legend"><span><i style="border-color:var(--good)"></i>相性が良い</span><span><i style="border-color:var(--mid);border-top-width:1.5px"></i>ふつう・まだわからない</span><span><i style="border-color:var(--bad)"></i>相性が悪い</span></div>`;
   h+=`<div class="zoom"><div>＋</div><div>−</div></div>`;
-  el.innerHTML=`<svg class="wires" width="${W}" height="520">${w}</svg>`+h;
-})();
+  el.innerHTML=`<svg class="wires" width="${W}" height="560">${w}</svg>`+h;
+}
+drawOrg(document.getElementById('org'),true);
+drawOrg(document.getElementById('org2'),false);
 
 /* メニュー */
-(function(){
-  const ic={
-    '組織':'<path d="M12 4v5M6 14v-2h12v2M12 9v3"/><rect x="9" y="2.5" width="6" height="4" rx="1"/><rect x="3" y="14" width="6" height="4" rx="1"/><rect x="15" y="14" width="6" height="4" rx="1"/>',
-    '採用':'<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6M18 7v6M15 10h6"/>',
-    '社員':'<circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c.5-3.3 2.6-5 5.5-5s5 1.7 5.5 5M14 14.5c3.5-.6 6.5.8 7 4.5"/>',
-    '会社':'<rect x="4" y="3" width="10" height="18"/><path d="M14 9h6v12H14M7 7h4M7 11h4M7 15h4"/>',
-    '記録':'<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8 8h8M8 12h8M8 16h5"/>'
-  };
-  document.getElementById('tabs1').innerHTML=Object.keys(ic).map((k,i)=>`<div class="${i===0?'on':''}"><svg viewBox="0 0 24 24">${ic[k]}</svg>${k}</div>`).join('');
-})();
+const IC={
+  '組織':'<rect x="9" y="2.5" width="6" height="4.5" rx="1"/><rect x="2.5" y="15" width="6" height="4.5" rx="1"/><rect x="15.5" y="15" width="6" height="4.5" rx="1"/><path d="M12 7v4M5.5 15v-2.5h13V15"/>',
+  '採用':'<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6M18.5 7v6M15.5 10h6"/>',
+  '社員':'<circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19.5c.5-3.3 2.8-5.2 6-5.2s5.5 1.9 6 5.2M14.5 14.6c3.4-.5 6.3 1 6.8 4.6"/>',
+  '会社':'<path d="M4 21V4h10v17M14 9h6v12M2.5 21h19M7 8h4M7 12h4M7 16h4M17 13h1M17 16h1"/>',
+  '記録':'<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4.5"/>'
+};
+document.querySelectorAll('.tabs').forEach(t=>{
+  const on=+t.dataset.on, [bi,bn]=(t.dataset.badge||'').split(':');
+  t.innerHTML=Object.keys(IC).map((k,i)=>`<div class="${i===on?'on':''}"><svg viewBox="0 0 24 24">${IC[k]}</svg>${k}${String(i)===bi?`<span class="badge">${bn}</span>`:''}</div>`).join('');
+});
 
 /* 社員カード */
-document.getElementById('cardFace').innerHTML=face({h:3,hc:1,sk:0,m:0,a:'🐢'},64);
 (function(){
-  const A=[['技術力',62,1],['地頭',55,1],['営業力',21],['マネジメント力',38],['育成力',44],['企画力',47],['事務力',30],['粘り強さ',58]];
-  document.getElementById('abil').innerHTML=A.map(([k,v,m])=>`<div class="ab ${m?'main':''}"><span>${k}</span><div class="bar"><i style="width:${v}%"></i></div><span class="n v">${v}</span></div>`).join('');
-  const P=[['田中（部長）','var(--good)','良い'],['渡辺','var(--good)','良い'],['加藤','var(--mid)','ふつう'],['高橋','#fff','まだわからない']];
-  document.getElementById('pals').innerHTML=P.map(([n,c,t])=>`<span class="pal"><span class="dot" style="background:${c};border:1px solid ${c==='#fff'?'var(--mid)':c}"></span>${n}　<span style="color:var(--muted)">${t}</span></span>`).join('');
+  const A=[['技術力',62,1,2],['地頭',55,1,1],['営業力',21],['マネジメント力',38],['育成力',44,0,1],['企画力',47],['事務力',30],['粘り強さ',58]];
+  document.getElementById('abil').innerHTML=A.map(([k,v,m,u])=>`<div class="ab ${m?'main':''}"><span>${k}</span><div class="bar"><i style="width:${v}%"></i></div><span class="n v">${v}</span><span class="up">${u?'+'+u:''}</span></div>`).join('');
+  const P=[['田中',{h:0,hc:5,sk:0,m:0,c:0},'var(--good)','良い'],['渡辺',{h:2,hc:2,sk:1,m:1,c:3},'var(--good)','良い'],['加藤',{h:0,hc:3,sk:0,m:0,c:4},'var(--muted)','ふつう'],['高橋',{h:1,hc:0,sk:2,m:0,g:1,c:1},'var(--mid)','まだわからない']];
+  document.getElementById('pals').innerHTML=P.map(([n,o,c,t])=>`<span class="pal">${face(o,22)}${n}<span class="s" style="color:${c}">${t}</span></span>`).join('');
 })();
 
-/* 面接 */
-document.getElementById('cvFace').innerHTML=face({h:0,hc:0,sk:2,m:1,g:1},48);
-document.getElementById('talkFace').innerHTML=face({h:0,hc:0,sk:2,m:1,g:1},36);
+/* 面接：能力の幅（0〜100） */
 (function(){
-  // [項目, 幅の始まり, 終わり, 探った]
-  const R=[['技術力',50,85],['地頭',40,75],['営業力',15,50],['マネジメント力',20,60],['育成力',25,65],['企画力',20,55],['事務力',30,65],['粘り強さ',68,82,1]];
+  const R=[['技術力',50,85],['地頭',40,75],['営業力',15,50],['マネジメント力',20,60],['育成力',25,65],['企画力',20,55],['事務力',30,65],['粘り強さ',70,82,1]];
   document.getElementById('rng').innerHTML=R.map(([k,a,b,n])=>`<div class="rg" ${n?'style="font-weight:700;color:var(--navy)"':''}><span>${k}</span><div class="track"><i class="${n?'narrow':''}" style="left:${a}%;width:${b-a}%"></i></div></div>`).join('');
 })();
 
 /* 月報の売上の線（直近12か月、単位：万円） */
 (function(){
-  const v=[310,340,380,420,470,560,640,720,810,960,1148,1240], mx=1300, W=320, H=46;
+  const v=[310,340,380,420,470,560,640,720,810,960,1148,1240], mx=1300, W=200, H=44;
   const pts=v.map((y,i)=>[i*(W-8)/(v.length-1)+4, H-4-(y/mx)*(H-10)]);
   const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
   const last=pts[pts.length-1];
   document.getElementById('spark').innerHTML=
-    `<path d="M0 ${H-4} H${W}" stroke="#d5dbe6" stroke-width="1"/>`+
+    `<path d="M0 ${H-4} H${W}" stroke="#d8dee8" stroke-width="1" vector-effect="non-scaling-stroke"/>`+
     `<path d="${d} L${last[0]} ${H-4} L4 ${H-4}Z" fill="rgba(45,66,112,.10)"/>`+
-    `<path d="${d}" stroke="#2d4270" stroke-width="2" fill="none"/>`+
-    `<circle cx="${last[0]}" cy="${last[1]}" r="3.5" fill="#2f9e5b"/>`;
+    `<path d="${d}" stroke="#2d4270" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>`+
+    `<circle cx="${last[0]}" cy="${last[1]}" r="3" fill="#2f9e5b"/>`;
+})();
+
+/* 業界ランキング（架空の会社。年の売上と社員数） */
+(function(){
+  const R=[[1,'クロスアーク','給料が高い','182億','1,240'],[2,'アオバテック','新卒に強い','96億','610'],[3,'三ツ星システム','','71億','480'],['…'],[7,'ベイサイドラボ','勢いがある','2.1億','38'],[8,'ミナトソフト','','5,400万','12',1],[9,'ソラノ','','3,800万','9']];
+  document.getElementById('rank').innerHTML=R.map(r=>r.length===1?`<div class="row mv">4〜6位</div>`:
+    `<div class="row ${r[5]?'me':''}"><span class="no">${r[0]}</span><span>${r[1]}${r[2]?`<span class="tg">${r[2]}</span>`:''}</span><span class="sv">${r[3]}</span><span class="pp">${r[4]}人</span></div>`).join('');
 })();
 </script>
