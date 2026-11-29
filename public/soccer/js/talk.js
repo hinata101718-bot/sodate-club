@@ -43,6 +43,31 @@ const sideOf = (p) => { const x = xOf(p); return x <= 0 ? "左" : x >= 4 ? "右"
 const wideOf = (p) => { const x = xOf(p); return x === 0 ? "左" : x === 4 ? "右" : ""; };
 const ZONE = ["自陣のゴール前", "最終ライン", "中盤", "相手陣内", "ゴール前"];
 const ZONE_FROM = ["後ろ", "最終ライン", "中盤", "相手陣内", "ゴール前"];
+/* ピッチのどこか（問62） */
+function placeOf(p, z) {
+  const sd = wideOf(p) || (z >= 3 ? sideOf(p) : "");
+  if (z <= 1) return sd ? `自陣の${sd}サイド` : "自陣";
+  if (z === 2) return sd ? `${sd}サイドのハーフウェーライン付近` : "中盤のまん中";
+  if (z === 3) return wideOf(p) ? `${wideOf(p)}サイドの高い位置` : "ペナルティエリアの手前";
+  return wideOf(p) ? `${wideOf(p)}の深い位置` : "ゴール正面";
+}
+const footOf = (p, r) => (p.foot === "左" ? "左足" : p.foot === "右" ? "右足" : r() < 0.5 ? "右足" : "左足");
+const pickR = (r, a) => a[Math.floor(r() * a.length)];
+/* シュートのねらい。結果の文で同じ向きを使う */
+const AIMS = [
+  { w: "ゴール右隅へ", s: "右" }, { w: "ゴール左隅へ", s: "左" }, { w: "ゴール右上をねらう", s: "右", up: true }, { w: "ゴール左上をねらう", s: "左", up: true },
+  { w: "低い弾道で", s: "" }, { w: "ニアサイドへ", s: "near" }, { w: "ファーサイドへ巻いていく", s: "far" },
+];
+const DIST = { long: [22, 30], box: [12, 18], close: [5, 9], oneone: [10, 14], head: [6, 11], fk: [18, 26], pk: [11, 11], rebound: [5, 8] };
+/* 攻めの人数（前は何人対何人か） */
+function countUp(m, side) {
+  const t = m.t[side], o = m.t[side === "H" ? "A" : "H"];
+  const fw = t.players.filter((p) => p.onPitch && ["FW", "WG", "AM"].includes(roleOf(p))).length;
+  const atk = Math.max(2, Math.min(4, Math.round(fw * 0.6 + m.r())));
+  const back = o.tactic === "guard" ? 2 : o.tactic === "fast" ? 0 : 1;
+  const def = Math.max(1, Math.min(atk + 1, atk - 1 + Math.round(m.r() * back)));
+  return { a: atk, b: def };
+}
 
 /* ===== 実況の文 ===== */
 const T = {
@@ -71,23 +96,33 @@ const T = {
   ],
   /* 相手陣内へ入るパス */
   enter: [
+    "{p}から{side}サイドの{q}へ、グラウンダーのパス。{q}は{at}で前を向く。",
+    "{p}が{side}サイドへ大きく展開。浮き球のパスを{q}がトラップする。",
     "{p}から{side}の{q}へ。{T}が相手陣内に入る。",
-    "{p}が{side}の{q}へ展開。",
-    "{p}の縦パスが{q}に通る。",
-    "{p}から前の{q}へ。{T}の攻め。",
-    "{p}が{side}へ大きく振る。受けたのは{q}。",
-    "{p}から{q}へつながった。",
-    "{q}が相手陣内でボールを受ける。{p}からのパス。",
-    "{p}が前を向いて、{q}へ。",
+    "{p}の縦パスが、{at}の{q}に通る。",
   ],
   /* 相手陣内でのつなぎ */
+  enterSb: [
+    "サイドバックの{q}が{side}サイドを駆け上がる。{p}がそこへ出す。",
+    "{q}が外を追い越していく。{p}からのパスで、{q}が{at}へ。",
+    "{p}がためて、追い越した{q}へ。{T}は{side}サイドから攻める。",
+  ],
+  enterFw: [
+    "{p}から、くさびの縦パス。{q}が相手を背負って受ける。",
+    "{q}が下がってきてボールを受ける。{p}からの縦パス。",
+    "{p}が前線の{q}へ当てる。{q}は体を張ってキープ。",
+  ],
+  enterAm: [
+    "{p}の縦パスを、{q}がペナルティエリアの手前で受ける。",
+    "{q}が中盤から前へ出てきて、{p}のパスを受ける。",
+    "{p}から、ディフェンスとディフェンスの間にいる{q}へ。",
+  ],
   attackPass: [
-    "{p}から{q}へ。",
-    "{p}が{q}へ落とす。",
-    "{p}、{q}とのパス交換。",
-    "{p}から{q}。{T}は押しこんでいる。",
-    "{p}が{side}の{q}へ。",
-    "{p}は{q}へ戻して、組み立てなおす。",
+    "{p}から{q}へ。{T}は{at}でボールを回す。",
+    "{p}が{q}へ落とす。{T}は押しこんでいる。",
+    "{p}と{q}でワンツー。",
+    "{p}はいったん{q}へ戻して、逆サイドを見る。",
+    "{p}から{q}。{T}は相手陣内でじっくり。",
   ],
   passFail: [
     "{p}のパスを{d}がカット。",
@@ -132,16 +167,16 @@ const T = {
   ],
   /* ドリブル（チャンス） */
   dribbleHot: [
-    "{p}、{d}をかわした！",
-    "{p}、切り返して{d}を外す！",
-    "{p}、{d}を抜いた！",
-    "{p}、縦へ！ {d}を置き去り！",
+    "{p}、{at}で{d}と1対1！ 縦に抜けた！",
+    "{p}、切り返して{d}を外す！ 中へ切れこむ！",
+    "{p}、またぎフェイントから{d}を抜いた！",
+    "{p}、スピードで{d}を振り切る！",
   ],
   dribbleBox: [
-    "{p}、エリアに入った！",
-    "{p}、{d}をかわしてエリアの中へ！",
-    "{p}、ゴール前まで持ちこむ！",
-    "{p}、そのままエリアへ！",
+    "{p}、{d}をかわしてペナルティエリアの{side}から入った！",
+    "{p}、ドリブルでエリアに侵入！ {d}が追う！",
+    "{p}、{d}を背中で抑えながら、エリアの中へ！",
+    "{p}、ゴール前まで運んだ！",
   ],
   dribbleFail: [
     "{p}のドリブルを、{d}が体を入れて止める。",
@@ -160,12 +195,10 @@ const T = {
     "{d}が後ろから追いついて、ボールを奪う。",
   ],
   thruOk: [
-    "{p}、スルーパス！ {q}が抜け出した！",
-    "{p}から裏へ！ {q}！",
-    "{p}のスルーパスが通った！ {q}！",
-    "{p}、守りの裏へ！ {q}が走りこむ！",
-    "{p}から縦へ！ {q}が{d}の裏を取った！",
-    "{p}、ここで裏へ！ {q}、抜けた！",
+    "{p}、ディフェンスの裏へスルーパス！ {q}が抜け出す！",
+    "{q}がディフェンスラインの裏へ走る！ そこへ{p}のパス！",
+    "{p}、ディフェンスの間を通すグラウンダーのパス！ {q}！",
+    "{p}から浮き球で裏へ！ {q}が{d}より先に追いつく！",
   ],
   thruFail: [
     "{p}が裏へ出すが、{d}がカット。",
@@ -184,14 +217,19 @@ const T = {
   ],
   /* クロス（名前で区切る） */
   cross: [
-    "{p}、クロス！",
-    "{p}、上げた！",
-    "{side}から{p}、クロス！",
-    "{p}、縦へ！ クロス！",
-    "{p}、早めに上げる！",
-    "{p}、ゴール前へ！",
+    "{p}、{side}サイドの深い位置からクロス！ ファーに{q}！",
+    "{p}、速いクロスをニアへ！ {q}が飛びこむ！",
+    "{p}、ふわりとしたボールをファーへ！ {q}が待つ！",
+    "{p}、グラウンダーで折り返す！ {q}！",
+    "{p}、早めのクロス！ ディフェンスとキーパーの間へ！",
+    "{p}、えぐって、マイナスのボール！ {q}！",
   ],
-  crossSet: ["{p}が蹴った！", "{p}、ゴール前へ！", "{p}のボール！", "{p}、蹴る！"],
+  crossSet: [
+    "{p}が蹴った！ ニアへ速いボール！",
+    "{p}、ファーへ大きく！",
+    "{p}、キーパーから逃げていくボール！",
+    "{p}が蹴る！ ゴール前で{q}が相手と競る！",
+  ],
   crossBlocked: [
     "{p}のクロスは{d}がブロック。",
     "{p}がクロスを上げるが、{d}に当たる。",
@@ -247,13 +285,28 @@ const T = {
   shotRebound: ["{p}、もう一度！", "{p}、押しこみにいく！", "{p}が詰める！"],
   rebound: ["こぼれ球！ {p}！", "ボールがこぼれた！ {p}が詰める！", "こぼれたところに{p}！"],
   blocked: ["{d}がブロック！", "{d}が体で止める！", "{d}、足に当てた！", "{d}が体を投げ出す！", "シュートは{d}に当たる！"],
-  saveHold: ["……キーパー{gk}、正面。", "{gk}がキャッチ。", "{gk}、しっかり止める。", "{gk}が横に飛んでつかんだ。", "{gk}ががっちり押さえる。"],
-  saveParry: ["{gk}がはじいた！", "{gk}、片手ではじき出す！", "{gk}が止めた！ ボールはこぼれる！", "{gk}、ファインセーブ！", "{gk}が指先で触った！"],
+  saveHold: [
+    "{gk}、{aimHold}！",
+    "{gk}が{aimHold}。",
+    "キーパー{gk}、{aimHold}。",
+  ],
+  saveParry: [
+    "{gk}、{aimParry}！",
+    "{gk}が反応！ {aimParry}！",
+    "{gk}、ファインセーブ！ {aimParry}！",
+  ],
   saveSuper: ["{gk}、止めた！ すごいセーブ！", "止めた！ {gk}！", "{gk}が飛んだ！ かき出した！"],
   savePk: ["{gk}が止めた！ PKストップ！", "{gk}、読んでいた！ 止めた！"],
-  miss: ["枠の外。", "わずかに外れる。", "ゴールの上。", "枠をそれる。", "ボールはゴールの横へ。", "ふかしてしまった。", "コースが甘い。外れる。", "ゴールの左へそれていく。"],
+  miss: [
+    "{aimMiss}。",
+    "ボールは{aimMiss}。",
+    "惜しい、{aimMiss}。",
+  ],
   missPk: ["外した！ ボールはゴールの外へ！", "上に外した！ {p}、頭を抱える！"],
-  post: ["ポスト！", "バーに当たった！ 入らない！", "ポストに嫌われた！"],
+  post: [
+    "{aimPost}！",
+    "{aimPost}！ 入らない！",
+  ],
   goalBig: ["入ったー！", "決まったー！", "ゴール！", "ゴーーール！"],
   goal: ["{p}！ {T}、{what}！", "{p}が決めた！ {T}、{what}！", "{p}のゴール！ {T}、{what}！", "{p}！ ネットを揺らした！ {T}、{what}！"],
   assist: ["アシストは{a}。", "{a}からのボールだった。", "{a}のパスから。"],
@@ -293,13 +346,17 @@ export function sceneLines(m, sc) {
     for (let i = tagWait.length - 1; i >= 0; i--) if (ln.segs.some((s) => s && s.p === tagWait[i].p)) { ln.tags.push(tagWait[i].name); tagWait.splice(i, 1); }
   };
 
+  let aim = null; // いまのシュートのねらい
+  let firstCount = -1;
   let i = 0;
   while (i < beats.length) {
+    if (i === 1 && firstCount < 0) firstCount = lines.length;
     const b = beats[i];
     // セットプレーの前で止める（1回のタップで進みすぎないように）
     if ((b.kind === "corner" || b.kind === "fk" || b.kind === "pk") && lines.length) lines[lines.length - 1].brk = true;
     const side = b.p ? b.p.side : b.side ?? sc.side;
-    const ctx = { ...b, T: short(side), O: side ? short(other(side)) : "", Z: ZONE[b.z ?? 2], side: sideOf(b.q || b.p) };
+    const ctx = { ...b, T: short(side), O: side ? short(other(side)) : "", Z: ZONE[b.z ?? 2], side: sideOf(b.q || b.p), at: placeOf(b.q || b.p, b.kind === "pass" ? b.z2 : b.z ?? 2) };
+    if (aim) Object.assign(ctx, aimWords(aim, b));
     // つなぎのパスをまとめる（問54）
     if (b.kind === "pass" && !b.fail && !b.out && b.k !== "square" && b.z2 <= 2) {
       let j = i;
@@ -355,14 +412,18 @@ export function sceneLines(m, sc) {
       case "restart": case "start": say("restart", ctx, side); break;
       case "gkhold": break;
       case "win":
-        if (b.counter) say("counter", ctx, side, "hot");
+        if (b.counter) { const n = countUp(m, side); const ln = say("counter", ctx, side, "hot"); if (ln && n.a > n.b) ln.segs.push(` 前は${n.a}対${n.b}！`); }
         else if (b.from === "clear") say("clearWin", ctx, side);
         break;
       case "pass": {
         if (b.out) { say("passOut", ctx, side); break; }
         if (b.fail) { say("passFail", ctx, b.d ? b.d.side : side); break; }
         if (b.k === "square") { push("hot", side, choose(m, "sq", ["{p}、中へ！ {q}！", "{p}、折り返す！ {q}！", "{p}から横へ！ {q}！", "{p}、ゴール前へ落とす！ {q}！"]), ctx); break; }
-        if (b.z === 2 && b.z2 === 3) say("enter", ctx, side, "warm");
+        if (b.z === 2 && b.z2 === 3) {
+          const rq = roleOf(b.q);
+          const key = rq === "SB" && wideOf(b.q) ? "enterSb" : rq === "FW" ? "enterFw" : !wideOf(b.q) ? "enterAm" : "enter";
+          say(key, ctx, side, "warm");
+        }
         else say("attackPass", ctx, side);
         break;
       }
@@ -380,22 +441,43 @@ export function sceneLines(m, sc) {
         break;
       case "cross":
         if (b.blocked) say("crossBlocked", ctx, b.d ? b.d.side : side);
-        else say(b.set ? "crossSet" : "cross", { ...ctx, side: wideOf(b.p) }, side, "hot");
+        else {
+          if (!b.set && m.r() < 0.4) { const t = m.t[side]; const inBox = Math.max(1, t.players.filter((x) => x.onPitch && ["FW", "AM"].includes(roleOf(x))).length + (m.r() < 0.4 ? 1 : 0)); push("warm", side, `ゴール前には${short(side)}の選手が${inBox}人。`, {}); }
+          say(b.set ? "crossSet" : "cross", { ...ctx, side: wideOf(b.p) }, side, "hot");
+        }
         break;
       case "gkclaim": say(b.punch ? "gkpunch" : "gkclaim", ctx, b.gk.side); break;
       case "headclear": say("headclear", ctx, b.d.side); break;
       case "cornerWon": { const s = b.d ? other(b.d.side) : sc.side; say("cornerWon", { T: short(s) }, s); break; }
       case "corner": say("corner", ctx, side); break;
       case "clear": say(b.out ? "clearOut" : "clear", ctx, b.d.side); break;
-      case "foul": say(b.box ? "foulBox" : "foul", ctx, side, b.box ? "hot" : "play"); break;
+      case "foul": {
+        const ln = say(b.box ? "foulBox" : "foul", ctx, side, b.box ? "hot" : "play");
+        if (ln && !b.box && b.z >= 2 && m.r() < 0.6) ln.segs.unshift(`${b.z === 4 || (b.z === 3 && !wideOf(b.p)) ? "ペナルティエリアのすぐ外" : placeOf(b.p, b.z)}で、`);
+        break;
+      }
       case "card": say(b.color === "yellow" ? "yellow" : b.color === "second" ? "second" : "red", ctx, side, b.color === "yellow" ? "card" : "red"); break;
       case "injury": say("injury", ctx, side, "info"); break;
-      case "fk": say(b.direct ? "fkDirect" : "fkCross", ctx, side, b.direct ? "warm" : "play"); break;
+      case "fk":
+        if (b.direct) push("warm", side, `ゴールまで${18 + Math.floor(m.r() * 9)}メートル${pickR(m.r, ["、ほぼ正面", "、やや右", "、やや左"])}。キッカーは{p}。`, ctx);
+        else say("fkCross", ctx, side);
+        break;
       case "pk": say("pk", ctx, side, "hot"); break;
       case "shot": {
-        const key = { long: "shotLong", box: "shotBox", close: "shotClose", oneone: "shotOneone", head: "shotHead", fk: "shotFk", pk: "shotPk", rebound: "shotRebound" }[b.k] || "shotBox";
-        const list = key === "shotBox" ? T.shotBox.filter((s) => !s.includes(b.p.foot === "左" ? "右足" : "左足")) : T[key];
-        const ln = push("hot", side, choose(m, key, list), ctx);
+        aim = pickR(m.r, b.k === "head" ? AIMS.filter((a) => !a.up && a.s !== "") : AIMS);
+        const [d0, d1] = DIST[b.k] || [12, 18];
+        const c2 = { ...ctx, foot: footOf(b.p, m.r), dist: d0 + Math.floor(m.r() * (d1 - d0 + 1)), aim: aim.w };
+        const SH = {
+          long: ["{p}、{dist}メートルの位置から{foot}で！ {aim}！", "{p}、ペナルティエリアの外から思い切って！ {aim}！", "{p}、ミドルシュート！ {aim}！"],
+          box: ["{p}、エリアの中から{foot}で！ {aim}！", "{p}、反転して{foot}で打つ！ {aim}！", "{p}、ワントラップして{foot}！ {aim}！"],
+          close: ["{p}、ゴール前{dist}メートル！ {foot}で合わせる！", "{p}、ゴールの目の前！ {foot}で押しこむ！", "{p}、ダイレクトで合わせる！"],
+          oneone: ["{p}、キーパーと1対1！ {aim}！", "{p}、キーパーの動きを見て……{aim}！", "{p}、独走！ {foot}で{aim}！"],
+          head: ["{p}、相手より先に頭で合わせる！ {aim}！", "{p}、高い打点のヘディング！ {aim}！", "{p}、ニアに飛びこんで頭で！"],
+          fk: ["{p}、壁の上を越えて——{aim}！", "{p}、{foot}で巻いた！ {aim}！"],
+          pk: ["{p}、助走から……{aim}！", "{p}が蹴る！ {aim}！"],
+          rebound: ["{p}、こぼれ球を{foot}で押しこみにいく！", "{p}、もう一度打つ！"],
+        }[b.k] || ["{p}、シュート！"];
+        const ln = push("hot", side, choose(m, "shot-" + b.k, SH), c2);
         if (ln) ln.brk = true; // シュートの結果は次のタップで
         break;
       }
@@ -425,6 +507,7 @@ export function sceneLines(m, sc) {
         const pending = beats[i - 1]?.kind === "var";
         if (!pending) push("goal", side, choose(m, "goalBig", T.goalBig), {});
         say("goal", { ...ctx, what }, side, "goal2");
+        if (aim && b.k !== "pk") push("play", side, aim.up ? `ボールはゴール${aim.s}上に突き刺さった。` : aim.s === "右" || aim.s === "左" ? `ボールはゴール${aim.s}隅へ。キーパーは届かない。` : aim.s === "near" ? "キーパーのニアサイドを破った。" : aim.s === "far" ? "ファーサイドのネットを揺らした。" : "低いボールが、キーパーの脇を抜けていった。", {});
         if (b.a) say("assist", ctx, side);
         push("score", side, `${H.short} ${b.score[0]}-${b.score[1]} ${A.short}`, {});
         break;
@@ -449,10 +532,55 @@ export function sceneLines(m, sc) {
     if (b.kind !== "special") flushTags();
     i++;
   }
+  // 守る側の形（問62）。ときどき、攻めの始まりに入れる
+  m.shapeCd = (m.shapeCd || 0) - 1;
+  const z0 = beats[0] && beats[0].z != null ? beats[0].z : 1;
+  const isCounter = beats.some((x) => x.kind === "win" && x.counter);
+  if (sc.kind === "play" && sc.side && !isCounter && m.shapeCd <= 0 && z0 <= 2 && m.r() < 0.3) {
+    const sh = shapeLine(m, other(sc.side));
+    if (sh) { lines.splice(Math.max(0, firstCount < 0 ? lines.length : firstCount), 0, sh); m.shapeCd = 5; }
+  }
   if (sc.kind === "play") { const c = commentary(m, sc); if (c) lines.push(c); }
   lines.push(...later);
   return lines;
 }
+
+/* シュートのねらいを、結果の文の言葉にする */
+function aimWords(a, b) {
+  const side = a.s === "右" || a.s === "左" ? a.s : "";
+  return {
+    aimHold: side ? `${side}へ飛んでキャッチ` : a.s === "near" ? "ニアをしっかり閉じてキャッチ" : "正面でがっちり押さえる",
+    aimParry: side ? `${side}へ飛んで、片手で弾き出す` : a.s === "far" ? "ファーへ伸びたボールに指先で触る" : "体に当てて弾き返す",
+    aimMiss: a.up ? "クロスバーの上を越えていく" : side ? `わずかにゴール${side}へ外れる` : a.s === "far" ? "ファーポストの外へそれていく" : a.s === "near" ? "サイドネットの外側に当たる" : "ゴールの横を転がっていく",
+    aimPost: a.up ? "クロスバーを叩く" : side ? `${side}のポストに当たる` : "ポストに当たる",
+  };
+}
+/* 守る側の形 */
+function shapeLine(m, side) {
+  const t = m.t[side];
+  const back = Number(t.formation.split("-")[0]);
+  const ten = t.players.filter((p) => p.onPitch).length < 11;
+  const txt = ten ? [`${t.short}は10人。中盤の守りが1枚少ない。`]
+    : t.tactic === "guard" ? [`${t.short}は${back}人が最終ラインに並び、ゴール前を固める。`, `${t.short}は全員が自陣に戻って、守りの形を作る。`]
+    : t.tactic === "fast" ? [`${t.short}は前から奪いに来る。ボールを持った選手に2人が寄せる。`, `${t.short}は高い位置から追いかけてくる。`]
+    : t.tactic === "pass" ? [`${t.short}は${t.formation}の形で、中盤を締めて待ち構える。`, `${t.short}は前線の3人がパスコースを消しながら、じわじわ寄せてくる。`, `${t.short}はボールを奪いに出ず、中を固めてサイドへ追いこむ。`]
+    : t.tactic === "side" ? [`${t.short}は${t.formation}。両サイドの選手が高い位置に残っている。`]
+    : [`${t.short}は${t.formation}の形で、ハーフウェーラインの手前で待ち構える。`, `${t.short}は2列のラインを作って、すき間を消している。`];
+  return { cls: "play", side, segs: [choose(m, "shape-" + side, txt)], tags: [] };
+}
+/* 特技を、解説で言葉にする（問61） */
+const SP_DESC = {
+  fk: "フリーキックを任されるキッカーです。", pkm: "PKを任される選手です。", ck: "コーナーキックの精度が高い選手です。", throw: "ロングスローを投げられます。",
+  target: "セットプレーで頭を狙われる選手です。", pkstop: "PKを止めるのが得意なキーパーです。", super: "ここぞという場面でのセーブが光るキーパーです。",
+  feet: "足もとがうまく、後ろからの組み立てに加われるキーパーです。", cmd: "声で守りをまとめるキーパーです。", long: "遠くからでもシュートを打ってくる選手です。",
+  oneone: "1対1で落ち着いて決められる選手です。", fox: "こぼれ球への反応が速い選手です。", head: "ヘディングでゴールを決められる選手です。", thru: "裏へのパスが得意な選手です。",
+  cross: "精度の高いクロスを上げられる選手です。", winger: "サイドをドリブルで突破できる選手です。", keep: "囲まれてもボールを失わない選手です。", counter: "奪ってからの攻めを速くできる選手です。",
+  draw: "相手のファウルをうまく誘う選手です。", slide: "スライディングでボールを奪うのがうまい選手です。", air: "空中戦に強い選手です。", mark: "相手のエースを抑えるのが得意な選手です。",
+  intercept: "パスを読んで奪うのがうまい選手です。", block: "体を張ってシュートを止める選手です。", cover: "味方が抜かれたときのカバーが速い選手です。",
+  iron: "90分走り続けられる選手です。", tough: "ケガに強い選手です。", util: "いろいろなポジションをこなせる選手です。", late: "試合の終盤に力を発揮する選手です。",
+  early: "立ち上がりから飛ばしていく選手です。", sub: "途中から出て流れを変えるのが得意な選手です。", capt: "チームをまとめるリーダーです。", mood: "チームの雰囲気を明るくする選手です。",
+  comeback: "負けているときほど燃える選手です。", clutch: "大事な場面で力を出せる選手です。", fair: "ファウルの少ない、きれいな守りをする選手です。",
+};
 
 /* ===== 解説（その場面に合わせる。問57） ===== */
 const TALK = {
@@ -481,7 +609,7 @@ const TALK = {
   behind: ["{T}は1点を追いかけています。前に人をかけたいですね。", "{T}は、少し攻めが単調になっていますね。"],
   tired: ["{p}、少し足が止まってきましたね。", "{p}は疲れが見えます。交代を考えてもいい時間です。"],
   form: ["{p}は今日、調子がよさそうですね。動きが軽いです。"],
-  introSp: ["{p}は{age}歳の{pos}。特技は「{sp}」です。", "{p}は{pos}。「{sp}」の特技を持っています。"],
+  introSp: ["{p}は{age}歳の{pos}。{desc}", "{p}は{pos}。{desc}"],
   introTall: ["{p}は身長{h}センチ。空中戦に強い選手です。"],
   introFast: ["{p}は{pos}。足の速さが武器です。"],
 };
@@ -503,7 +631,7 @@ function commentary(m, sc) {
   if (sub && m.r() < 0.7) {
     const p = sub.in;
     const sp = p.specials[0] ? D.SPECIAL[p.specials[0]].name : null;
-    const trait = sp ? `特技は「${sp}」です。` : p.stats.spd >= 70 ? "足の速い選手です。" : p.stats.def >= 70 ? "守りの強い選手です。" : "";
+    const trait = p.specials[0] ? SP_DESC[p.specials[0]] : p.stats.spd >= 70 ? "足の速い選手です。" : p.stats.def >= 70 ? "守りの強い選手です。" : "";
     return talkLine(m, "t-sub", TALK.sub, { i: p, o: sub.out, pos: pos(p), T: m.t[sub.side].short, trait });
   }
   const tc = B.find((b) => b.kind === "tacticChange");
@@ -539,7 +667,7 @@ function commentary(m, sc) {
   const good = B.map((b) => (b.kind === "dribble" && b.ok) || b.kind === "shot" || (b.kind === "long" && b.ok) ? b.p : (b.kind === "thru" && b.ok) || (b.kind === "pass" && !b.fail && b.z2 >= 3) ? b.q : b.kind === "pass" && b.fail ? b.d : null);
   const cand = good.filter((p) => p && !m.introduced[p.side + p.id] && roleOf(p) !== "GK");
   for (const p of cand) {
-    const c = { p, age: p.age, h: p.height, pos: pos(p), sp: p.specials[0] ? D.SPECIAL[p.specials[0]].name : null };
+    const c = { p, age: p.age, h: p.height, pos: pos(p), sp: p.specials[0] ? D.SPECIAL[p.specials[0]].name : null, desc: p.specials[0] ? SP_DESC[p.specials[0]] : null };
     let ln = null;
     if (c.sp) ln = talkLine(m, "t-isp", TALK.introSp, c);
     else if (p.height >= 186 && p.stats.hed >= 65) ln = talkLine(m, "t-it", TALK.introTall, c);

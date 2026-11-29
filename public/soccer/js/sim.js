@@ -377,13 +377,13 @@ function playPossession(m) {
     const v = r();
     if (z === 0) act = v < 0.12 + tac.long ? "long" : "pass";
     else if (z === 1) act = v < tac.long * 0.9 ? "long" : v < 0.72 ? "pass" : v < 0.86 ? "side" : "dribble";
-    else if (z === 2) act = v < 0.5 + tac.tempo * 0.03 ? "pass" : v < 0.6 ? "side" : v < 0.66 - tac.tempo * 0.03 ? "back" : v < 0.8 ? "dribble" : v < 0.93 + (role === "AM" ? 0.02 : 0) ? "thru" : "longshot";
+    else if (z === 2) act = v < 0.5 + tac.tempo * 0.03 ? "pass" : v < 0.6 ? "side" : v < 0.66 - tac.tempo * 0.03 ? "back" : v < 0.8 ? "dribble" : v < 0.97 ? "thru" : "pass"; // 中盤からは遠すぎるので、シュートは打たない
     else { // z === 3
       const crossW = wide || role === "SB" || role === "WG" ? 0.2 + tac.side * 0.35 : 0.04 + tac.side * 0.1;
       act = v < crossW ? "cross" : v < crossW + 0.19 ? "thru" : v < crossW + 0.4 ? "dribble" : v < crossW + 0.56 ? "longshot" : v < crossW + 0.76 ? "pass" : "side";
     }
     if (step >= maxSteps && z >= 2 && act !== "cross") act = z === 3 ? (r() < 0.5 ? "cross" : "longshot") : "thru";
-    if (step >= maxSteps + 2) act = z >= 2 ? "longshot" : "long";
+    if (step >= maxSteps + 2) act = z >= 3 ? "longshot" : z === 2 ? "thru" : "long";
 
     if (act === "pass" || act === "side" || act === "back") {
       // 中盤での小さなファウル（流れを止める）
