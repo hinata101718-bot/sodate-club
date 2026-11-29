@@ -384,22 +384,15 @@ function addLines(lines, first) {
 /* ふだんは2行まで、チャンス（hot）は1行ずつ（問63）。解説と点の表示は前の行といっしょに出す */
 const ATTACH = new Set(["talk", "score"]);
 function chunks(lines) {
+  // 1回のタップで1文ずつ。解説と点の表示は、前の文といっしょに出す。ゴールの文はまとめて出す
   const out = [];
-  let cur = null, count = 0, goalMode = false;
-  const open = () => { cur = []; out.push(cur); count = 0; };
+  let goalMode = false;
   for (const ln of lines) {
-    if (!cur) open();
-    if (ATTACH.has(ln.cls) || (goalMode && ln.cls !== "goal")) cur.push(ln);
-    else if (ln.cls === "goal") { if (cur.length) open(); cur.push(ln); goalMode = true; }
-    else if (ln.cls === "hot") { if (cur.length) open(); cur.push(ln); count = 99; }
-    else if (ln.cls === "warm") { if (count >= 1) open(); cur.push(ln); count = 1; }
-    else if (ln.cls === "info") { if (cur.length) open(); cur.push(ln); count = 2; } // 交代などは1回ぶん
-    else { if (count >= 2) open(); cur.push(ln); count++; }
-    if (ln.brk) { cur = null; goalMode = false; }
+    if (out.length && (ATTACH.has(ln.cls) || (goalMode && ln.cls !== "goal"))) { out[out.length - 1].push(ln); continue; }
+    out.push([ln]);
+    goalMode = ln.cls === "goal";
   }
-  const res = out.filter((c) => c.length);
-  // 1回のタップは、2行まで（解説と点の表示は数えない）
-  return res;
+  return out;
 }
 /* 区切りの続きを出す */
 function reveal() {
