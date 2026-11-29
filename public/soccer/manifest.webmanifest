@@ -1,0 +1,18 @@
+{
+  "name": "サッカー監督",
+  "short_name": "サッカー監督",
+  "description": "自分で作ったチームの監督になって、文字の実況で1試合を戦うゲーム",
+  "lang": "ja",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f3b2a",
+  "theme_color": "#0f3b2a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
