@@ -1,0 +1,205 @@
+<title>実況の見せ方の見本</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Dela+Gothic+One&display=swap">
+<style>
+/* Layout: one phone-width column — tabs for four styles, a mock match screen, and a big 次へ button. Single light look, same palette as the game */
+:root{
+  --pitch:#0f3b2a; --chalk:#f5f7f2; --paper:#fbfcf8; --ink:#16201b; --muted:#5d6b63; --line:#dbe3dc; --soft:#eef3ee; --hot:#b8401f;
+  --home:#2b8a4b; --away:#47a8e0; --turf:#2f7d4c; --turf2:#2a7244;
+  --display:"Dela Gothic One","Hiragino Sans",sans-serif;
+  --body:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  color-scheme:light;
+}
+html,body{background:var(--paper);color:var(--ink)}
+body{font-family:var(--body);font-size:15px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px}
+.wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-family:var(--display);font-weight:400;font-size:20px;margin:0}
+.lead{margin:0;font-size:14px;line-height:1.7;color:var(--muted)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tab{font:inherit;font-size:13px;font-weight:700;border:1.5px solid var(--line);background:#fff;border-radius:12px;min-height:52px;padding:4px;cursor:pointer;line-height:1.3;color:var(--ink)}
+.tab[aria-pressed="true"]{background:var(--pitch);color:var(--chalk);border-color:var(--pitch)}
+.tab:focus-visible,.next:focus-visible{outline:3px solid #c9961a;outline-offset:2px}
+.desc{font-size:14px;line-height:1.7;background:var(--soft);border-radius:12px;padding:10px 12px;margin:0}
+.phone{border:1.5px solid var(--line);border-radius:18px;overflow:hidden;background:var(--paper);display:flex;flex-direction:column}
+.board{background:var(--pitch);color:var(--chalk);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 12px;gap:8px}
+.board .t{display:flex;gap:6px;align-items:center;font-weight:900;font-size:14px}
+.board .t.a{justify-content:flex-end}
+.board i{width:12px;height:18px;border-radius:3px;display:inline-block}
+.board .sc{font-family:var(--display);font-size:26px;text-align:center;line-height:1}
+.board .cl{font-size:11px;text-align:center;opacity:.8}
+.screen{min-height:340px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.screen.chance{background:#fff1ea}
+.scene{display:grid;grid-template-columns:6px 1fr;gap:10px}
+.scene .band{border-radius:3px}
+.scene .body{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ln{margin:0;font-size:16px;line-height:1.65}
+.ln.hot{color:var(--hot);font-weight:700;font-size:18px}
+.ln.goal{font-family:var(--display);font-size:30px;color:var(--hot)}
+.ln.score{font-family:var(--display);background:var(--pitch);color:var(--chalk);border-radius:8px;padding:2px 10px;align-self:flex-start;font-size:16px}
+.dot{display:inline-block;width:.6em;height:.6em;border-radius:50%;margin:0 .2em .08em 0;vertical-align:middle}
+.h{background:var(--home)}.a{background:var(--away)}
+b.pn{white-space:nowrap}
+/* テロップ */
+.tel{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
+.tel .old{font-size:13px;color:var(--muted);margin:0;line-height:1.5}
+.tel .now{font-size:24px;font-weight:900;line-height:1.45;margin:0;min-height:3em}
+.tel .now.hot{color:var(--hot)}
+.tel .now.goal{font-family:var(--display);font-weight:400;font-size:44px;color:var(--hot)}
+/* ピッチの図 */
+svg.pitch{width:100%;max-width:100%;height:auto;display:block;border-radius:10px}
+.cap{font-size:18px;font-weight:900;line-height:1.5;margin:0;min-height:3em}
+.cap.hot{color:var(--hot)}
+.cap.goal{font-family:var(--display);font-weight:400;font-size:36px;color:var(--hot)}
+.foot{display:flex;gap:10px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);background:#fff}
+.count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:6.5em}
+.next{flex:1;font:inherit;font-weight:700;font-size:17px;min-height:52px;border:0;border-radius:14px;background:var(--pitch);color:var(--chalk);cursor:pointer}
+.ask{font-size:14px;line-height:1.7;margin:0;background:#fff4d6;border-radius:12px;padding:10px 12px}
+.ask a{color:var(--pitch);font-weight:700}
+@media (prefers-reduced-motion:no-preference){.ln,.now,.cap{animation:fade .25s ease-out}@keyframes fade{from{opacity:.2;transform:translateY(4px)}to{opacity:1;transform:none}}}
+</style>
+
+<div class="wrap">
+  <h1>実況の見せ方の見本</h1>
+  <p class="lead">同じ2つの攻め（館山の短い攻めと、柏の葉の先制ゴール）を、4つの見せ方で並べました。上の4つから選んで、［次へ］を押して進めてください。</p>
+  <div class="tabs" role="group" aria-label="見せ方">
+    <button type="button" class="tab" id="t-A" data-k="A">A<br>いまの形</button>
+    <button type="button" class="tab" id="t-B" data-k="B">B<br>テロップ</button>
+    <button type="button" class="tab" id="t-C" data-k="C">C<br>ピッチの図</button>
+    <button type="button" class="tab" id="t-D" data-k="D">D<br>まとめ</button>
+  </div>
+  <p class="desc" id="desc"></p>
+  <div class="phone">
+    <div class="board">
+      <div class="t"><i style="background:var(--home)"></i>柏の葉</div>
+      <div><div class="sc" id="sc">0-0</div><div class="cl" id="cl">23分</div></div>
+      <div class="t a">館山<i style="background:var(--away)"></i></div>
+    </div>
+    <div class="screen" id="screen"></div>
+    <div class="foot"><span class="count" id="count"></span><button type="button" class="next" id="next">次へ</button></div>
+  </div>
+  <p class="ask">どれがいちばん、試合が頭に浮かびましたか。答えは<a href="https://claude.ai/artifact/HewX1i2uFThCrhknZRQB4L">聞き取りのページ</a>の問65・問66へ。</p>
+</div>
+
+<script>
+/* 1タップぶんの中身。H=柏の葉（緑）、A=館山（青）。{名前} は選手 */
+const STY = {
+  A: { desc: "いまのゲームと同じ形です。ふだんは2行まで、チャンスは1行ずつ出ます。前の行は残ります。", taps: [
+    { side: "A", lines: [["", "館山がボールを動かす。{A千葉}から{A辻}へ。"], ["", "{A辻}のパスを{H浜田}がカット。"]] },
+    { side: "H", lines: [["", "{H浜田}から{H山口}へ。{H山口}が前を向く。"]] },
+    { side: "H", lines: [["", "{H山口}の縦パスを、{H大久保}がペナルティエリアの手前で受ける。"]] },
+    { side: "H", lines: [["", "{H大久保}が左サイドへ大きく展開。浮き球のパスを{H杉山}がトラップする。"]] },
+    { side: "H", lines: [["hot", "{H杉山}、左サイドの高い位置で{A中西}と1対1！ 縦に抜けた！"]], chance: true },
+    { side: "H", lines: [["hot", "{H杉山}、えぐって、マイナスのボール！ {H池田}！"]], chance: true },
+    { side: "H", lines: [["hot", "{H池田}、ゴール前7メートル！ 右足で合わせる！"]], chance: true },
+    { side: "H", lines: [["goal", "ゴール！"], ["", "{H池田}！ 柏の葉、先制！"], ["", "アシストは{H杉山}。"], ["score", "柏の葉 1-0 館山"]], goal: true },
+  ] },
+  B: { desc: "テレビの字幕のように、いまの1行だけを大きく出します。前の行は小さくなって上に2つまで残ります。文は短くします。", taps: [
+    { side: "A", now: ["", "館山の攻め。{A千葉}から{A辻}へ。"] },
+    { side: "A", now: ["", "{H浜田}がカット！ 柏の葉ボール。"] },
+    { side: "H", now: ["", "{H浜田}から{H大久保}へ縦パス。"] },
+    { side: "H", now: ["", "{H大久保}、左の{H杉山}へ大きく展開！"] },
+    { side: "H", now: ["hot", "{H杉山}、{A中西}と1対1……抜いた！"], chance: true },
+    { side: "H", now: ["hot", "マイナスのボール！"], chance: true },
+    { side: "H", now: ["hot", "{H池田}！"], chance: true },
+    { side: "H", now: ["goal", "ゴール！"], goal: true },
+  ] },
+  C: { desc: "小さなピッチの図にボールの動きを線で描き、文は1行だけ出します。緑が柏の葉、青が館山。上が柏の葉の攻める向きです。", taps: [
+    { side: "A", cap: ["", "館山の攻め。{A千葉}から{A辻}へ。"], ball: [[55, 70], [45, 92]] },
+    { side: "A", cap: ["", "{H浜田}がカット！"], ball: [[45, 92], [44, 98]] },
+    { side: "H", cap: ["", "{H浜田}から{H大久保}へ縦パス。"], ball: [[44, 98], [55, 62]] },
+    { side: "H", cap: ["", "{H大久保}、左の{H杉山}へ大きく展開！"], ball: [[55, 62], [14, 44]] },
+    { side: "H", cap: ["hot", "{H杉山}、{A中西}を抜いて縦へ！"], ball: [[14, 44], [10, 20]], chance: true },
+    { side: "H", cap: ["hot", "マイナスのボール！ {H池田}！"], ball: [[10, 20], [42, 22]], chance: true },
+    { side: "H", cap: ["goal", "ゴール！"], ball: [[42, 22], [48, 4]], goal: true },
+  ] },
+  D: { desc: "何も起きない攻めは1行にまとめ、チャンスだけ1行ずつ出します。タップはいちばん少なくなります。", taps: [
+    { side: "A", lines: [["", "館山は中央から攻めるが、{H浜田}がカット。"], ["", "柏の葉はすぐに左サイドへ展開する。"]] },
+    { side: "H", lines: [["hot", "{H杉山}、{A中西}を抜いてゴール前へ！ マイナスのボール！"]], chance: true },
+    { side: "H", lines: [["hot", "{H池田}が合わせる！"]], chance: true },
+    { side: "H", lines: [["goal", "ゴール！"], ["", "{H池田}！ 柏の葉、先制！"], ["score", "柏の葉 1-0 館山"]], goal: true },
+  ] },
+};
+/* ピッチの上の選手（図の見本用） */
+const PLAYERS = [
+  ["H", "浜田", 44, 98], ["H", "大久保", 55, 62], ["H", "杉山", 14, 44], ["H", "池田", 42, 22], ["H", "山口", 60, 80],
+  ["A", "中西", 18, 36], ["A", "辻", 47, 88], ["A", "千葉", 55, 70], ["A", "宮崎", 52, 18], ["A", "大塚", 34, 14],
+];
+
+const $ = (id) => document.getElementById(id);
+let style = "A", step = 0;
+try { const s = localStorage.getItem("mihon-style"); if (s && STY[s]) style = s; } catch {}
+
+/* 「{H池田}」を、色の丸つきの名前にする */
+function rich(text) {
+  const frag = document.createDocumentFragment();
+  text.split(/(\{[HA][^}]+\})/).forEach((part) => {
+    const mm = part.match(/^\{([HA])(.+)\}$/);
+    if (mm) { const b = document.createElement("b"); b.className = "pn"; const d = document.createElement("span"); d.className = "dot " + (mm[1] === "H" ? "h" : "a"); b.append(d, mm[2]); frag.append(b); }
+    else if (part) frag.append(part);
+  });
+  return frag;
+}
+function p(cls, text) { const e = document.createElement("p"); e.className = cls; e.append(rich(text)); return e; }
+
+function pitch(upTo) {
+  const ns = "http://www.w3.org/2000/svg";
+  const s = document.createElementNS(ns, "svg");
+  s.setAttribute("viewBox", "0 0 100 104"); s.setAttribute("class", "pitch"); s.setAttribute("role", "img"); s.setAttribute("aria-label", "ピッチの図");
+  const add = (tag, at) => { const e = document.createElementNS(ns, tag); for (const k in at) e.setAttribute(k, at[k]); s.append(e); return e; };
+  for (let i = 0; i < 8; i++) add("rect", { x: 0, y: i * 13, width: 100, height: 13, fill: i % 2 ? "#2a7244" : "#2f7d4c" });
+  const L = { fill: "none", stroke: "rgba(255,255,255,.75)", "stroke-width": 0.6 };
+  add("rect", { x: 2, y: 2, width: 96, height: 100, ...L });
+  add("line", { x1: 2, y1: 52, x2: 98, y2: 52, ...L });
+  add("circle", { cx: 50, cy: 52, r: 9, ...L });
+  add("rect", { x: 25, y: 2, width: 50, height: 16, ...L });
+  add("rect", { x: 25, y: 86, width: 50, height: 16, ...L });
+  add("rect", { x: 42, y: 0, width: 16, height: 2, fill: "#fff" });
+  add("rect", { x: 42, y: 102, width: 16, height: 2, fill: "#fff" });
+  for (const [side, name, x, y] of PLAYERS) {
+    add("circle", { cx: x, cy: y, r: 2.6, fill: side === "H" ? "#2b8a4b" : "#47a8e0", stroke: "#fff", "stroke-width": 0.6 });
+    const t = add("text", { x, y: y - 3.8, "text-anchor": "middle", "font-size": 3.6, "font-weight": 700, fill: "#fff", "font-family": "Zen Kaku Gothic New, sans-serif" }); t.textContent = name;
+  }
+  const taps = STY.C.taps;
+  for (let i = 0; i <= upTo; i++) {
+    const [[x1, y1], [x2, y2]] = taps[i].ball;
+    const now = i === upTo;
+    add("line", { x1, y1, x2, y2, stroke: now ? "#ffe26a" : "rgba(255,255,255,.45)", "stroke-width": now ? 1.4 : 0.8, "stroke-dasharray": now ? "0" : "2 1.5", "stroke-linecap": "round" });
+    if (now) add("circle", { cx: x2, cy: y2, r: 2, fill: "#fff", stroke: "#111", "stroke-width": 0.5 });
+  }
+  return s;
+}
+
+function render() {
+  const S = STY[style], taps = S.taps;
+  document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === style)));
+  $("desc").textContent = S.desc;
+  const scr = $("screen"); scr.replaceChildren();
+  const cur = taps[step];
+  scr.classList.toggle("chance", !!cur.chance);
+  const goalShown = taps.slice(0, step + 1).some((t) => t.goal);
+  $("sc").textContent = goalShown ? "1-0" : "0-0";
+  $("cl").textContent = step >= 2 ? "24分" : "23分";
+  if (style === "A" || style === "D") {
+    // 場面（色の帯）ごとにまとめて、ここまでの行を全部出す
+    let box = null, lastSide = null;
+    taps.slice(0, step + 1).forEach((t, i) => {
+      if (t.side !== lastSide) { box = document.createElement("div"); box.className = "scene"; const band = document.createElement("i"); band.className = "band"; band.style.background = t.side === "H" ? "var(--home)" : "var(--away)"; const body = document.createElement("div"); body.className = "body"; box.append(band, body); scr.append(box); lastSide = t.side; }
+      for (const [cls, text] of t.lines) box.lastChild.append(p("ln " + cls, text));
+    });
+  } else if (style === "B") {
+    const tel = document.createElement("div"); tel.className = "tel";
+    taps.slice(Math.max(0, step - 2), step).forEach((t) => tel.append(p("old", t.now[1])));
+    tel.append(p("now " + cur.now[0], cur.now[1]));
+    scr.append(tel);
+  } else {
+    scr.append(pitch(step));
+    scr.append(p("cap " + cur.cap[0], cur.cap[1]));
+  }
+  $("count").textContent = `タップ ${step + 1} / ${taps.length}`;
+  $("next").textContent = step === taps.length - 1 ? "最初から" : "次へ";
+}
+document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => { style = b.dataset.k; step = 0; try { localStorage.setItem("mihon-style", style); } catch {} render(); }));
+$("next").addEventListener("click", () => { step = step >= STY[style].taps.length - 1 ? 0 : step + 1; render(); });
+render();
+</script>
