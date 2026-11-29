@@ -316,7 +316,7 @@ export function placeLead(s, L) {
   const ts = jdevTeams(s).filter((t) => t.pause < s.t).map((t) => ({ t, free: teamFree(s, t) })).sort((a, b) => b.free - a.free);
   if (!ts.length) return null;
   const best = ts[0];
-  if (best.free + Math.ceil(L.need / 2) >= L.need) return best.t;
+  if (best.free >= 1 && best.free + Math.ceil(L.need * 0.75) >= L.need) return best.t;
   return null;
 }
 export const WORK = 40;
@@ -358,11 +358,11 @@ export function advance(s) {
     const all = tmP && active(tmP) && !ms.includes(tmP) ? [...ms, tmP] : ms;
     if (!all.length) continue;
     let load = 1;
-    if (t.job === "jdev") { const need = sum(s.projects.filter((p) => p.team === t.id && p.state === "active").map((p) => p.need * (p.late ? 1.3 : 1))); load = need / Math.max(1, all.length); }
+    if (t.job === "jdev") { const prs = s.projects.filter((p) => p.team === t.id && p.state === "active"); const own = sum(prs.map((p) => (p.need - (p.out || 0)) * (p.late ? 1.3 : 1))); load = prs.length ? own / Math.max(1, all.length) + (prs.some((p) => p.late) ? 0.25 : 0) : 0.3; }
     else if (t.job === "adev") { const a = s.apps.find((x) => x.team === t.id); load = a ? 0.8 + a.contracts / (all.length * 120) : 0.6; }
     else if (t.job === "jsales" || t.job === "asales") load = 0.9 + N / (all.length * 40);
     else { const need = Math.max(1, needOf(s, t.dept)); load = need / membersOf(s, t.dept).filter(active).length; }
-    const base = clamp(12 + (load - 1) * 60 - ga * 6, 0, 110);
+    const base = clamp(14 + (load - 1) * 50 - ga * 6, 0, 100);
     for (const p of all) {
       let o = base + rf(s, -6, 6) - (p.ab.grit - 50) / 8;
       if (s.t <= p.softUntil || (p.otCap && p.otCap >= s.t)) o = Math.min(o, 15);
@@ -474,7 +474,8 @@ export function advance(s) {
   s.pl = pl; r.pl = pl; r.plPrev = prev;
   s.spend = { hire: 0, ad: 0 };
   // 赤字（問187）
-  if (pl.op < 0 && s.t >= 12) { s.deficit++; if (s.deficit === 3) { s.freeze = true; r.events.push({ kind: "boss", title: "社長から", text: "赤字が3か月続いている。黒字に戻るまで、採用は止める。", pri: 1 }); } if (s.deficit === 6) r.events.push({ kind: "meet", sub: "deficit", pri: 1 }); }
+  const op12 = sum(s.plHist.slice(-12).map((x) => x.op));
+  if (pl.op < 0 && s.t >= 12) { s.deficit++; if (s.deficit >= 3 && !s.freeze && op12 < 0) { s.freeze = true; r.events.push({ kind: "boss", title: "社長から", text: "赤字が3か月続いている。黒字に戻るまで、採用は止める。", pri: 1 }); } if (s.deficit === 6 && op12 < 0) r.events.push({ kind: "meet", sub: "deficit", pri: 1 }); }
   else { s.deficit = 0; if (s.freeze) { s.freeze = false; say("good", "黒字に戻り、採用を再開した"); } }
 
   // 人ごと：伸び・相性・やる気・体調
@@ -523,7 +524,7 @@ export function advance(s) {
       if (gain >= 2 && p.known >= 6) ups.push({ p, k: j.main, a: Math.floor(before[j.main]), b: Math.floor(p.ab[j.main]) });
       if (men && p.months >= 12) { p.mentor = null; }
       // 評価のための成果
-      p.perf += contrib(s, p, job) / (38 + D.rankIdx(p.rank === "BOSS" ? "GM" : p.rank) * 5);
+      p.perf += contrib(s, p, job) / (34 + D.rankIdx(p.rank === "BOSS" ? "GM" : p.rank) * 5);
       p.perfN++;
     }
     // やる気・愛着
