@@ -1,7 +1,7 @@
 /* サッカー監督：電波がなくても開けるようにするための保存係。
    画面と自分のプログラム（js）はネット優先で取りに行き、だめなら保存しておいたものを出す（新旧がまざらないように）。
    アイコン・フォントは、保存したものを優先して出す。 */
-const CACHE = "soccer-v6";
+const CACHE = "soccer-v7";
 const CORE = [
   "./", "./index.html", "./manifest.webmanifest",
   "./js/app.js", "./js/data.js", "./js/sim.js", "./js/talk.js", "./js/pitch.js",
@@ -28,7 +28,7 @@ self.addEventListener("fetch", (e) => {
   const save = (res) => { if (res.ok || res.type === "opaque") { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; };
   if (req.mode === "navigate") {
     e.respondWith(
-      fetch(req).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("./index.html", copy)); return res; })
+      fetch(req, { cache: "no-cache" }).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("./index.html", copy)); return res; })
         .catch(() => caches.match("./index.html"))
     );
     return;
@@ -38,5 +38,5 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then(save)));
     return;
   }
-  e.respondWith(fetch(req).then(save).catch(() => caches.match(req)));
+  e.respondWith(fetch(req, { cache: "no-cache" }).then(save).catch(() => caches.match(req)));
 });
