@@ -345,7 +345,7 @@ function renderMatch() {
   M.cap = el("div", { class: "cap" });
   M.feed = el("div", { class: "feed" });
   M.log = el("div", { class: "log", hidden: true }, el("div", { class: "log-h" }, el("b", { text: "実況の記録" }), btn("閉じる", () => { M.log.hidden = true; }, "chip")), M.feed);
-  const stage = el("div", { class: "stage" }, M.pitch.root, M.cap, el("button", { type: "button", class: "logbtn", onclick: () => { M.log.hidden = false; M.feed.lastElementChild?.scrollIntoView({ block: "end" }); } }, "記録"));
+  const stage = el("div", { class: "stage" }, M.pitch.root, M.cap);
   put($main, stage, M.log);
   $main.classList.add("match");
   matchFooter();
@@ -353,8 +353,9 @@ function renderMatch() {
 function matchFooter() {
   const m = M.m;
   if (m.done) { footer(btn("結果を見る", () => { click(); renderResult(); })); return; }
-  if (M.queue.length) { footer(btn("采配", null, "btn sub small", { disabled: true }), btn("次へ", () => step(), "btn", { id: "next" })); return; }
-  footer(btn("采配", () => { click(); openSheet("sub"); }, "btn sub small"), btn(m.phase === "pk" ? "次のキッカー" : "次へ", () => step(), "btn", { id: "next" }));
+  const logBtn = btn("記録", () => { M.log.hidden = !M.log.hidden; if (!M.log.hidden) M.feed.lastElementChild?.scrollIntoView({ block: "end" }); }, "btn sub small");
+  if (M.queue.length) { footer(logBtn, btn("采配", null, "btn sub small", { disabled: true }), btn("次へ", () => step(), "btn", { id: "next" })); return; }
+  footer(logBtn, btn("采配", () => { click(); openSheet("sub"); }, "btn sub small"), btn(m.phase === "pk" ? "次のキッカー" : "次へ", () => step(), "btn", { id: "next" }));
 }
 function segsToNodes(segs) { return segs.map((s) => (typeof s === "string" ? s : pn(s.p, teamColor(s.p.side)))); }
 function addScene(side, lines, label) {
@@ -374,9 +375,11 @@ function addLines(lines, first) {
   for (const ln of lines) M.body.append(lineNode(ln));
   // 画面には、このタップの文だけ
   clear(M.cap);
-  const color = M.side ? teamColor(M.side) : null;
+  // 帯の色は、その文のチームの色（守る側の形の文なら守る側）
+  const lineSide = (lines.find((l) => l.side && l.cls !== "talk") || {}).side || M.side;
+  const color = lineSide ? teamColor(lineSide) : null;
   M.cap.setAttribute("style", color ? colorVars(color) : "");
-  M.cap.classList.toggle("neutral", !M.side);
+  M.cap.classList.toggle("neutral", !lineSide);
   for (const ln of lines) M.cap.append(lineNode(ln));
   if (M.pitch) PI.show(M.pitch, lines, M.side);
 }
@@ -450,6 +453,7 @@ function finishStep() {
 }
 function step() {
   const m = M.m;
+  if (M.log) M.log.hidden = true;
   if (M.queue.length) { reveal(); return; }
   if (m.need) { openSheet("sub"); return; }
   const before = nowBoard();

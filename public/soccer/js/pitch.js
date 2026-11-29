@@ -28,7 +28,13 @@ export function createPitch(m, colors) {
     svg("rect", { x: 37, y: 2, width: 26, height: 6, ...L }), svg("rect", { x: 37, y: 96, width: 26, height: 6, ...L }),
     svg("rect", { x: 43, y: 0.4, width: 14, height: 1.6, fill: "#fff" }), svg("rect", { x: 43, y: 102, width: 14, height: 1.6, fill: "#fff" }));
   const pathOld = svg("polyline", { points: "", fill: "none", stroke: "rgba(255,255,255,.35)", "stroke-width": 0.7, "stroke-dasharray": "1.6 1.2", "stroke-linecap": "round" });
-  const pathNow = svg("polyline", { points: "", fill: "none", stroke: "#ffe26a", "stroke-width": 1.2, "stroke-linecap": "round", "stroke-linejoin": "round" });
+  const defs = svg("defs", {});
+  const mk = svg("marker", { id: "arrow", viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 4, markerHeight: 4, orient: "auto-start-reverse" });
+  mk.append(svg("path", { d: "M0,0 L10,5 L0,10 z", fill: "#ffe26a" }));
+  defs.append(mk);
+  root.append(defs);
+  const pathNow = svg("polyline", { points: "", fill: "none", stroke: "#ffe26a", "stroke-width": 1.2, "stroke-linecap": "round", "stroke-linejoin": "round", "marker-end": "url(#arrow)" });
+  pathOld.setAttribute("display", "none"); // 前のタップの線は出さない
   root.append(pathOld, pathNow);
   const dots = {};
   const layer = svg("g", {});
@@ -62,6 +68,12 @@ function ballPath(ln, prev) {
   const r = ballPath0(ln, prev);
   // 文に出てくる守りの選手を、ボールのそばに置く
   if (r && b.d && r.holder !== b.d) r.def = b.d;
+  // 線の端に、出した選手と受けた選手を置く
+  if (r && !r.snaps) {
+    r.snaps = [];
+    if (r.from && r.pts.length > 1) r.snaps.push([r.from, r.pts[0]]);
+    if (ln.run) ln.run.forEach((x, i) => { r.snaps.push([x.q, r.pts[i + 1]]); if (i === 0) r.snaps.push([x.p, r.pts[0]]); });
+  }
   return r;
 }
 function ballPath0(ln, prev) {
@@ -105,6 +117,7 @@ function ballPath0(ln, prev) {
 /* 1回のタップぶんの行で、図を動かす */
 export function show(st, lines, sceneSide) {
   let pts = [], side = st.side || sceneSide || "H", holder = st.holder || null, last = [st.bx, st.by], focus = null;
+  const snaps = [];
   const names = new Set();
   for (const ln of lines) for (const s of ln.segs) if (s && s.p) names.add(s.p.side + s.p.id);
   for (const ln of lines) {
@@ -116,17 +129,18 @@ export function show(st, lines, sceneSide) {
     holder = bp.holder || null;
     focus = bp.focus || null;
     st.def = bp.def || null;
+    if (bp.snaps) snaps.push(...bp.snaps);
     last = bp.pts[bp.pts.length - 1];
   }
   // 結果だけの文（セーブ・外れなど）は、選手を前の場所のまま動かさない
   if (!pts.length) { layout(st, { side, pts: [last], holder, names: [...names], focus: st.focus || last, still: true, def: null }); return; }
   st.side = side; st.holder = holder;
   st.focus = focus || pts[pts.length - 1];
-  layout(st, { side, pts, holder, names: [...names], focus: st.focus, def: st.def });
+  layout(st, { side, pts, holder, names: [...names], focus: st.focus, def: st.def, snaps });
 }
 
 /* 選手を置く。ボールを持つチームは前へ、守るチームは下がってボールの側へ寄る */
-function layout(st, { side, pts, holder, names, keep, focus, still, def }) {
+function layout(st, { side, pts, holder, names, keep, focus, still, def, snaps }) {
   const end = focus || pts[pts.length - 1];
   const target = {};
   for (const s of ["H", "A"]) {
@@ -141,12 +155,16 @@ function layout(st, { side, pts, holder, names, keep, focus, still, def }) {
       let x = role === "GK" ? 50 + (own.x - 50) * 0.12 : laneOf(p) + (own.x - laneOf(p)) * (has ? 0.12 : 0.3);
       // 守る側の最終ラインは、自分のゴール前まで下がりすぎない
       if (!has && ["CB", "SB"].includes(role)) d = clamp(d, 8, 40);
+      // 守るときに前から追いかけるのは「速く攻める」のときだけ。ほかはハーフウェーライン付近までで待つ
+      if (!has && role !== "GK") d = Math.min(d, t.tactic === "fast" ? 78 : t.tactic === "guard" ? 46 : 56);
       target[s + p.id] = toScreen(s, d, x);
     }
   }
   // ボールを持つ選手はボールの場所へ
   const hp = focus && focus !== pts[pts.length - 1] ? focus : pts[pts.length - 1];
-  if (holder && target[holder.side + holder.id]) target[holder.side + holder.id] = [hp[0], hp[1] + (holder.side === "H" ? 2.2 : -2.2)];
+  for (const [pl, pt] of snaps || []) if (pl && pt && target[pl.side + pl.id]) target[pl.side + pl.id] = [pt[0], pt[1]];
+  if (holder && target[holder.side + holder.id]) target[holder.side + holder.id] = [hp[0], hp[1]];
+  const fixed = new Set([...(snaps || []).map(([pl]) => pl && pl.side + pl.id), holder && holder.side + holder.id].filter(Boolean));
   // 守りの選手は、ボールを持つ選手のゴール側に寄せる
   if (def && target[def.side + def.id]) { const up = def.side === "H" ? 1 : -1; target[def.side + def.id] = [hp[0] + 3.2, hp[1] + up * 5]; }
   // 同じ場所に重ならないよう、少しずらす
@@ -154,7 +172,12 @@ function layout(st, { side, pts, holder, names, keep, focus, still, def }) {
   for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) {
     const a = target[keys[i]], b = target[keys[j]];
     const dx = b[0] - a[0], dy = b[1] - a[1], dd = Math.hypot(dx, dy);
-    if (dd < 5.6) { const k = (5.6 - dd) / 2 / (dd || 1); b[0] += (dx || 1) * k; b[1] += dy * k; a[0] -= (dx || 1) * k; a[1] -= dy * k; }
+    if (dd < 5.6) {
+      const k = (5.6 - dd) / (dd || 1);
+      const fa = fixed.has(keys[i]), fb = fixed.has(keys[j]);
+      if (fa && fb) continue;
+      if (fa) { b[0] += (dx || 1) * k; b[1] += dy * k; } else if (fb) { a[0] -= (dx || 1) * k; a[1] -= dy * k; } else { b[0] += (dx || 1) * k / 2; b[1] += dy * k / 2; a[0] -= (dx || 1) * k / 2; a[1] -= dy * k / 2; }
+    }
   }
   // 名前を出す選手
   const show = new Set(names || []);
@@ -187,7 +210,8 @@ function layout(st, { side, pts, holder, names, keep, focus, still, def }) {
     const seg = pts.length - 1;
     let bx = pts[0][0], by = pts[0][1];
     if (seg > 0) { const pos = e * seg, i = Math.min(seg - 1, Math.floor(pos)), r = pos - i; bx = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * r; by = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * r; }
-    st.ball.setAttribute("cx", bx.toFixed(2)); st.ball.setAttribute("cy", by.toFixed(2));
+    // ボールは選手の足もと（少し右下）に描く。線の先は選手の上
+    st.ball.setAttribute("cx", (bx + 1.9).toFixed(2)); st.ball.setAttribute("cy", (by + 1.9).toFixed(2));
     st.bx = bx; st.by = by;
     if (k < 1) requestAnimationFrame(frame);
   };
