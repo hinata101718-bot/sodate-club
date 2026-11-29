@@ -3,6 +3,7 @@
 import * as D from "./data.js";
 import * as S from "./sim.js";
 import * as T from "./talk.js";
+import * as PI from "./pitch.js";
 
 const SAVE_KEY = "soccer-v1";
 const $top = document.getElementById("top");
@@ -339,8 +340,14 @@ function renderMatch() {
   $app.classList.remove("chance");
   scoreboard();
   clear($main);
+  // ピッチの図と、そのタップの文だけを出す（問65・問66）。それまでの実況は［記録］で見る
+  M.pitch = PI.createPitch(M.m, M.colors);
+  M.cap = el("div", { class: "cap" });
   M.feed = el("div", { class: "feed" });
-  put($main, M.feed);
+  M.log = el("div", { class: "log", hidden: true }, el("div", { class: "log-h" }, el("b", { text: "実況の記録" }), btn("閉じる", () => { M.log.hidden = true; }, "chip")), M.feed);
+  const stage = el("div", { class: "stage" }, M.pitch.root, M.cap, el("button", { type: "button", class: "logbtn", onclick: () => { M.log.hidden = false; M.feed.lastElementChild?.scrollIntoView({ block: "end" }); } }, "記録"));
+  put($main, stage, M.log);
+  $main.classList.add("match");
   matchFooter();
 }
 function matchFooter() {
@@ -359,13 +366,19 @@ function addScene(side, lines, label) {
   box.append(body);
   M.feed.append(box);
   M.body = body;
+  M.side = side;
   addLines(lines, true);
 }
+function lineNode(ln) { return el("p", { class: "ln " + ln.cls }, segsToNodes(ln.segs), (ln.tags || []).map((t) => el("span", { class: "tag", text: `【${t}】` }))); }
 function addLines(lines, first) {
-  const nodes = lines.map((ln) => el("p", { class: "ln " + ln.cls }, segsToNodes(ln.segs), (ln.tags || []).map((t) => el("span", { class: "tag", text: `【${t}】` }))));
-  for (const n of nodes) M.body.append(n);
-  const target = first ? M.body.parentNode : nodes[0];
-  if (target) requestAnimationFrame(() => target.scrollIntoView({ block: first ? "start" : "nearest", behavior: "smooth" }));
+  for (const ln of lines) M.body.append(lineNode(ln));
+  // 画面には、このタップの文だけ
+  clear(M.cap);
+  const color = M.side ? teamColor(M.side) : null;
+  M.cap.setAttribute("style", color ? colorVars(color) : "");
+  M.cap.classList.toggle("neutral", !M.side);
+  for (const ln of lines) M.cap.append(lineNode(ln));
+  if (M.pitch) PI.show(M.pitch, lines, M.side);
 }
 /* 止めるところ（brk）で区切る */
 /* ふだんは2行まで、チャンス（hot）は1行ずつ（問63）。解説と点の表示は前の行といっしょに出す */
@@ -558,9 +571,12 @@ function openSheet(tab) {
   $sheet.append(bg);
 }
 function closeSheet() { $sheet.hidden = true; clear($sheet); }
+/* 試合の画面を離れるときは、ピッチの画面のつくりをもとに戻す */
+function leaveMatch() { $main.classList.remove("match"); }
 
 /* ===== 6. 試合のあと（問14） ===== */
 function renderResult() {
+  leaveMatch();
   const m = M.m;
   header("試合結果");
   clear($main);

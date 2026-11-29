@@ -327,7 +327,8 @@ export function sceneLines(m, sc) {
   const lines = [];
   const short = (side) => (side ? m.t[side].short : "");
   const other = (s) => (s === "H" ? "A" : "H");
-  const push = (cls, side, tpl, ctx) => { if (!tpl) return null; const ln = { cls, side, segs: parse(tpl, ctx), tags: [] }; lines.push(ln); return ln; };
+  let curBeat = null, curRun = null; // 図のために、文のもとになった出来事をつけておく
+  const push = (cls, side, tpl, ctx) => { if (!tpl) return null; const ln = { cls, side, segs: parse(tpl, ctx), tags: [], b: curBeat, run: curRun }; lines.push(ln); return ln; };
   const say = (key, ctx, side, cls = "play") => push(cls, side, choose(m, key, usable(T[key], ctx)), ctx);
   const beats = sc.beats;
   const tagWait = []; // まだ文が出ていない特技
@@ -352,6 +353,7 @@ export function sceneLines(m, sc) {
   while (i < beats.length) {
     if (i === 1 && firstCount < 0) firstCount = lines.length;
     const b = beats[i];
+    curBeat = b; curRun = null;
     // セットプレーの前で止める（1回のタップで進みすぎないように）
     if ((b.kind === "corner" || b.kind === "fk" || b.kind === "pk") && lines.length) lines[lines.length - 1].brk = true;
     const side = b.p ? b.p.side : b.side ?? sc.side;
@@ -363,6 +365,7 @@ export function sceneLines(m, sc) {
       while (j < beats.length && beats[j].kind === "pass" && !beats[j].fail && !beats[j].out && beats[j].k !== "square" && beats[j].z2 <= 2) j++;
       const run = beats.slice(i, j);
       const first = run[0], last = run[run.length - 1];
+      curBeat = last; curRun = run;
       const c = { T: short(first.p.side), p: last.p, q: last.q, Z0: ZONE_FROM[first.z], Z: ZONE[Math.max(1, last.z2)] };
       if (run.length === 1) {
         const key = first.p.pos === "GK" && roleOf(first.p) === "GK" ? "buildGk" : last.k === "back" ? "buildBack" : last.k === "side" || last.k === "short" ? (last.z2 > last.z ? "buildFwd" : "buildSide") : last.z2 > last.z ? "buildFwd" : "build1";
