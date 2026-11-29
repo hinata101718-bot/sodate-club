@@ -41,6 +41,8 @@ const _append = Element.prototype.append;
 /* null や false は入れない */
 function put(n, ...kids) { _append.apply(n, kids.flat().filter((k) => k != null && k !== false)); }
 function colorVars(c) { const col = typeof c === "string" ? D.colorOf(c) : c; const border = col.key === "white" || col.key === "yellow" ? "rgba(0,0,0,.45)" : "rgba(0,0,0,.12)"; return `--tc:${col.main};--ti:${col.ink};--tb:${border}`; }
+/* 特技の名前を並べる。多いときは「ほかNつ」 */
+function spText(p, max = 2) { const n = p.specials.map((k) => D.SPECIAL[k].name); return n.length <= max ? n.join("・") : `${n.slice(0, max).join("・")} ほか${n.length - max}つ`; }
 function pn(p, color) { return el("span", { class: "pn", style: colorVars(color) }, p.sei); }
 
 /* エンブレム */
@@ -105,8 +107,16 @@ function header(title, back) {
   const row = el("div", { class: "top-in" });
   if (back) row.append(btn("← 戻る", () => { click(); back(); }, "iconbtn"));
   row.append(el("h1", { text: title }));
-  row.append(btn(save.sound ? "音 オン" : "音 オフ", (e) => { save.sound = !save.sound; store(); e.currentTarget.textContent = save.sound ? "音 オン" : "音 オフ"; if (save.sound) click(); }, "iconbtn", { "aria-label": "効果音のオン・オフ" }));
+  const sb = btn(speaker(save.sound), (e) => { save.sound = !save.sound; store(); e.currentTarget.replaceChildren(speaker(save.sound)); e.currentTarget.setAttribute("aria-label", save.sound ? "効果音を消す" : "効果音を鳴らす"); if (save.sound) click(); }, "iconbtn", { "aria-label": save.sound ? "効果音を消す" : "効果音を鳴らす" });
+  row.append(sb);
   $top.append(row);
+}
+function speaker(on) {
+  const s = svg("svg", { viewBox: "0 0 24 24", width: 22, height: 22, "aria-hidden": "true" });
+  s.append(svg("path", { d: "M4 9h4l5-4v14l-5-4H4z", fill: "currentColor" }));
+  if (on) { s.append(svg("path", { d: "M16 8.5a5 5 0 0 1 0 7", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round" })); s.append(svg("path", { d: "M18.5 6a8.5 8.5 0 0 1 0 12", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round" })); }
+  else s.append(svg("path", { d: "M16 9l5 6M21 9l-5 6", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round" }));
+  return s;
 }
 function footer(...buttons) { clear($foot); $foot.hidden = !buttons.length; for (const b of buttons) $foot.append(b); }
 
@@ -184,7 +194,7 @@ function renderOpponents(mode) {
     const tm = oppTeam(o);
     put($main, el("button", { type: "button", class: "card", onclick: () => { click(); startPrep(o, mode); } },
       emblem(tm, 52),
-      el("div", {}, el("div", { class: "t" }, o.name, el("span", { class: `lvl ${o.level}`, text: o.level })), el("div", { class: "s", text: `${o.style}。並び方は${o.formation}。` }), el("div", { class: "s", text: `先発の力の平均 ${avg(save.opp[o.key])}（あなたのチームは ${avg(save.team.players)}）` }))));
+      el("div", {}, el("div", { class: "t" }, o.name, el("span", { class: `lvl ${o.level}`, text: o.level })), el("div", { class: "s", text: `${o.style}。並び方は${o.formation}。` }), el("div", { class: "s", text: `チームの強さ ${avg(save.opp[o.key])}（あなたのチームは ${avg(save.team.players)}）` }))));
   }
   footer();
 }
@@ -226,7 +236,7 @@ function renderPrep() {
     return el("button", { type: "button", class: "row" + (sel ? " sel" : ""), onclick: () => onPick(id) },
       el("span", { class: "pos", text: D.POS_SHORT[role] }),
       el("span", { class: "no", text: p.num }),
-      el("span", { class: "nm" }, el("b", {}, pn(p, my.color)), el("span", {}, `${D.POS_NAME[p.pos]}　`, el("span", { class: "fit", text: where === "xi" ? `向き ${fit}` : "" }), "　", el("span", { class: `form f${p.form}`, text: `${f.mark}${f.name}` }), p.specials.length ? `　特技${p.specials.length}` : "")),
+      el("span", { class: "nm" }, el("b", {}, pn(p, my.color)), el("span", {}, `${D.POS_NAME[p.pos]}　`, el("span", { class: "fit", text: where === "xi" ? `適性 ${fit}` : "" }), where === "xi" ? "　" : "", el("span", { class: `form f${p.form}`, text: `${f.mark}${f.name}` })), p.specials.length ? el("span", { class: "spl", text: spText(p, 3) }) : null),
       el("span", { class: `ov tier-${D.statTier(S.ovr({ ...p, pos: role }))}`, text: Math.round(S.ovr({ ...p, pos: role }) * D.FIT_MUL[fit]) }));
   };
   const onPick = (id) => {
@@ -255,12 +265,12 @@ function renderPrep() {
     el("h2", { text: "並び方" }), fChips,
     el("h2", { text: "チームの作戦" }), tChips, el("p", { class: "note", text: D.TACTICS[P.tactic].desc + "。" }),
     el("h2", { text: `先発 ${P.xi.length}人` }),
-    el("p", { class: "note", text: P.sel ? "入れかえる相手の選手を押してください。" : "選手を2人続けて押すと、入れかえます。数字はそのポジションでの力です。" }),
+    el("p", { class: "note", text: P.sel ? "入れかえる相手の選手を押してください。" : "選手を2人続けて押すと、入れかわります。数字は、そのポジションでの強さです。" }),
     !gkIn ? el("p", { class: "alert", text: "先発にキーパーがいません。" }) : null,
     el("div", { class: "list" }, xiSorted.map((id) => row(id, "xi"))),
     el("h2", { text: `控え ${P.bench.length}人` }),
     el("div", { class: "list" }, P.bench.map((id) => row(id, "bench"))),
-    el("h2", { text: `ベンチ外 ${out.length}人` }),
+    el("h2", { text: `メンバー外 ${out.length}人` }),
     el("div", { class: "list" }, out.map((id) => row(id, "out"))),
     el("h2", { text: "キッカーとキャプテン" }),
     kickSel("PK", "pk"), kickSel("フリーキック", "fk"), kickSel("コーナーキック", "ck"), kickSel("キャプテン", "captain"),
@@ -307,7 +317,7 @@ function renderMatch() {
 function matchFooter() {
   const m = M.m;
   if (m.done) { footer(btn("結果を見る", () => { click(); renderResult(); })); return; }
-  footer(btn("指示", () => { click(); openSheet("sub"); }, "btn sub small"), btn(m.phase === "pk" ? "つぎのキッカー" : "つぎへ", () => step(), "btn", { id: "next" }));
+  footer(btn("采配", () => { click(); openSheet("sub"); }, "btn sub small"), btn(m.phase === "pk" ? "次のキッカー" : "次へ", () => step(), "btn", { id: "next" }));
 }
 function segsToNodes(segs) { return segs.map((s) => (typeof s === "string" ? s : pn(s.p, teamColor(s.p.side)))); }
 function addScene(side, lines, label) {
@@ -316,7 +326,7 @@ function addScene(side, lines, label) {
   box.append(el("i", { class: "band" }));
   const body = el("div", { class: "body" });
   if (label) body.append(el("div", { class: "who" }, el("span", { text: label })));
-  for (const ln of lines) body.append(el("p", { class: "ln " + ln.cls }, segsToNodes(ln.segs)));
+  for (const ln of lines) body.append(el("p", { class: "ln " + ln.cls }, segsToNodes(ln.segs), (ln.tags || []).map((t) => el("span", { class: "tag", text: `【${t}】` }))));
   box.append(body);
   M.feed.append(box);
   requestAnimationFrame(() => box.scrollIntoView({ block: "start", behavior: "smooth" }));
@@ -335,8 +345,7 @@ function step() {
     else whistle(2);
     addScene(null, lines, b.kind === "periodStart" ? ["", "前半", "後半", "延長前半", "延長後半"][b.period] : "");
   } else {
-    const label = sc.kind === "pk" ? `PK戦 ${m.t[sc.side].short}` : `${m.t[sc.side].short}の攻め`;
-    addScene(sc.side, lines, label);
+    addScene(sc.side, lines, sc.kind === "pk" ? "PK戦" : "");
     if (hasGoal) cheer(); else click();
     if (sc.beats.some((b) => b.kind === "fullTime" || b.kind === "pkEnd")) whistle(3);
   }
@@ -353,9 +362,9 @@ function openSheet(tab) {
   $sheet.hidden = false;
   clear($sheet);
   const bg = el("div", { class: "sheet-bg", onclick: (e) => { if (e.target === bg && !m.need) closeSheet(); } });
-  const sh = el("div", { class: "sheet", role: "dialog", "aria-label": "指示" });
+  const sh = el("div", { class: "sheet", role: "dialog", "aria-label": "采配" });
   const tabs = [["sub", "交代"], ["tactic", "作戦"], ["formation", "並び方"], ["kick", "キッカー"]];
-  const head = el("div", { class: "sheet-h" }, el("b", { text: "指示" }), m.need ? null : btn("閉じる", closeSheet, "chip"));
+  const head = el("div", { class: "sheet-h" }, el("b", { text: "采配" }), m.need ? null : btn("閉じる", closeSheet, "chip"));
   const tabRow = el("div", { class: "tabs" }, tabs.map(([k, n]) => el("button", { type: "button", class: "chip", "aria-pressed": String(tab === k), disabled: m.need && k !== "sub" ? true : null, onclick: () => openSheet(k) }, n)));
   const body = el("div", { class: "sheet-b" });
   const foot = el("div", { class: "sheet-f" });
@@ -393,11 +402,11 @@ function openSheet(tab) {
         const role = outP && outP.slot ? outP.slot.split(":")[0] : p.pos;
         bl.append(el("button", { type: "button", class: "row" + (inSel === p.id ? " sel" : ""), onclick: () => { inSel = p.id; draw(); } },
           el("span", { class: "pos", text: D.POS_SHORT[p.pos] }), el("span", { class: "no", text: p.num }),
-          el("span", { class: "nm" }, el("b", {}, pn(p, color)), el("span", {}, `${D.POS_NAME[p.pos]}　${outP ? "向き " + p.fit[role] : ""}${p.specials.includes("sub") ? "　【スーパーサブ】" : ""}`)),
+          el("span", { class: "nm" }, el("b", {}, pn(p, color)), el("span", {}, `${D.POS_NAME[p.pos]}　${outP ? "適性 " + p.fit[role] : ""}`), p.specials.length ? el("span", { class: "spl", text: spText(p, 3) }) : null),
           el("span", { class: `ov tier-${D.statTier(S.ovr({ ...p, pos: role }))}`, text: Math.round(S.ovr({ ...p, pos: role }) * D.FIT_MUL[p.fit[role]]) })));
       }
       body.append(bl);
-      if (need) foot.append(btn(need.reason === "injury" ? "交代しない（10人で戦う）" : "フィールドの選手がキーパーをする", () => { S.declineNeed(m); closeSheet(); addScene("H", [{ cls: "info", segs: [need.reason === "injury" ? `${t.short}は交代せず、10人で戦う。` : `${t.short}はフィールドの選手がキーパーに入る。`] }]); scoreboard(); matchFooter(); }, "btn sub small"));
+      if (need) foot.append(btn(need.reason === "injury" ? "交代しない（10人で戦う）" : "フィールドの選手がキーパーをする", () => { S.declineNeed(m); closeSheet(); addScene("H", [{ cls: "info", segs: [need.reason === "injury" ? `${t.short}は交代せず、10人で戦う。` : `${t.short}は、フィールドの選手がキーパーに入る。`] }]); scoreboard(); matchFooter(); }, "btn sub small"));
       foot.append(btn(`交代する`, () => {
         const res = S.substitute(m, "H", outSel, inSel);
         if (!res.ok) return;
@@ -411,12 +420,12 @@ function openSheet(tab) {
   }
   if (tab === "tactic") {
     body.append(el("p", { class: "note", text: `いまの作戦は「${D.TACTICS[t.tactic].name}」です。` }));
-    for (const k of D.TACTIC_KEYS) body.append(el("button", { type: "button", class: "card", "aria-pressed": String(t.tactic === k), onclick: () => { if (t.tactic !== k) { S.setTactic(m, "H", k); addScene("H", [{ cls: "info", segs: [`${t.short}は作戦を「${D.TACTICS[k].name}」に変えた。`] }]); } closeSheet(); } },
+    for (const k of D.TACTIC_KEYS) body.append(el("button", { type: "button", class: "card", "aria-pressed": String(t.tactic === k), onclick: () => { if (t.tactic !== k) { S.setTactic(m, "H", k); addScene("H", T.sceneLines(m, { kind: "play", side: "H", beats: [{ kind: "tacticChange", side: "H", key: k }] })); } closeSheet(); } },
       el("div", {}, el("div", { class: "t", text: (t.tactic === k ? "● " : "") + D.TACTICS[k].name }), el("div", { class: "s", text: D.TACTICS[k].desc }))));
   }
   if (tab === "formation") {
     body.append(el("p", { class: "note", text: `いまの並び方は${t.formation}です。ピッチにいる選手を、新しい並び方に合わせて置きなおします。` }));
-    body.append(el("div", { class: "chips" }, D.FORMATION_KEYS.map((k) => el("button", { type: "button", class: "chip", "aria-pressed": String(t.formation === k), onclick: () => { if (t.formation !== k) { S.setFormation(m, "H", k); addScene("H", [{ cls: "info", segs: [`${t.short}は並び方を${k}に変えた。`] }]); } closeSheet(); } }, k))));
+    body.append(el("div", { class: "chips" }, D.FORMATION_KEYS.map((k) => el("button", { type: "button", class: "chip", "aria-pressed": String(t.formation === k), onclick: () => { if (t.formation !== k) { S.setFormation(m, "H", k); addScene("H", [{ cls: "info", segs: [`${t.short}は並び方を${k}に変える。`] }]); } closeSheet(); } }, k))));
   }
   if (tab === "kick") {
     const on = S.onPitch(t);
@@ -446,7 +455,7 @@ function renderResult() {
   put($main, 
     el("div", { class: "result-score" }, el("div", { class: "nm" }, emblem({ ...save.team }, 44), el("div", { text: H.name })), el("div", { class: "sc", text: `${H.score}-${A.score}` }), el("div", { class: "nm" }, emblem(oppTeam(prep.o), 44), el("div", { text: A.name }))),
     m.period === 5 ? el("p", { class: "winner", text: `PK戦 ${H.pk}-${A.pk}` }) : null,
-    el("p", { class: "winner", text: won ? "勝ちました！" : "負けました" }),
+    el("p", { class: "winner", text: won ? "勝利" : "敗戦" }),
     el("div", { class: "goals" }, el("div", {}, goals("H")), el("div", {}, goals("A"))),
     el("h2", { text: "試合のふり返り" }),
     el("p", { class: "summary", text: T.summary(m).join("") }),
@@ -490,7 +499,7 @@ function renderPlayer(p) {
     el("div", { class: "pd-head", style: colorVars(t.color) }, el("div", { class: "pd-no", text: p.num }), el("div", {}, el("div", { class: "pd-name", text: `${p.sei} ${p.mei}` }), el("div", { class: "pd-sub", text: `${D.POS_NAME[p.pos]}・${p.age}歳・${p.height}cm・${p.foot === "両" ? "両足" : p.foot + "足"}` }))),
     el("h2", { text: `能力（総合 ${S.ovr(p)}）` }),
     el("div", { class: "abil" }, D.STATS.map((k) => el("div", {}, el("span", { text: D.statName(p.pos, k) }), el("b", { class: `tier-${D.statTier(p.stats[k])}`, text: p.stats[k] })))),
-    el("h2", { text: "ポジションの向き不向き" }),
+    el("h2", { text: "ポジションの適性" }),
     el("div", { class: "fits" }, D.POS.map((ps) => el("div", {}, el("b", { text: p.fit[ps] }), D.POS_SHORT[ps]))),
     el("p", { class: "note", text: "◎はそのままの力、○は少し、△はかなり、×は大きく力が下がります。" }),
     el("h2", { text: `特技 ${p.specials.length}つ` }),

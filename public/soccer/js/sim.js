@@ -269,12 +269,15 @@ export function nextScene(m) {
   const end = periodStart(m) + periodLen(m);
   if (m.minute >= end + m.added) return endPeriod(m);
   m.scenes++;
+  const evBefore = m.events.length;
   const sc = playPossession(m);
   // 時間を進める
   const dur = clamp(1.4 + sc.steps * 0.45 + r() * 1.2, 1.2, 6);
   const startMin = m.minute;
   m.minute = Math.min(m.minute + dur, end + m.added + 0.01);
   sc.minute = Math.floor(startMin) + 1;
+  // 点の時間は、場面のあとの時計にそろえる
+  for (const ev of m.events.slice(evBefore)) { ev.min = Math.max(ev.min, Math.floor(m.minute)); ev.minText = minuteText(m, ev.min); }
   // ボールを持った時間
   m.t[sc.side].st.poss += dur * (0.55 + sc.steps * 0.08);
   m.t[other(sc.side)].st.poss += dur * 0.25;
