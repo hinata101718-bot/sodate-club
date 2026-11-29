@@ -59,6 +59,13 @@ export function createPitch(m, colors) {
 function ballPath(ln, prev) {
   const b = ln.b;
   if (!b) return null;
+  const r = ballPath0(ln, prev);
+  // 文に出てくる守りの選手を、ボールのそばに置く
+  if (r && b.d && r.holder !== b.d) r.def = b.d;
+  return r;
+}
+function ballPath0(ln, prev) {
+  const b = ln.b;
   const run = ln.run;
   const at = (side, d, x) => toScreen(side, d, x);
   const P = (p, d) => at(p.side, d, laneOf(p));
@@ -108,17 +115,18 @@ export function show(st, lines, sceneSide) {
     side = bp.side;
     holder = bp.holder || null;
     focus = bp.focus || null;
+    st.def = bp.def || null;
     last = bp.pts[bp.pts.length - 1];
   }
   // 結果だけの文（セーブ・外れなど）は、選手を前の場所のまま動かさない
-  if (!pts.length) { layout(st, { side, pts: [last], holder, names: [...names], focus: st.focus || last, still: true }); return; }
+  if (!pts.length) { layout(st, { side, pts: [last], holder, names: [...names], focus: st.focus || last, still: true, def: null }); return; }
   st.side = side; st.holder = holder;
   st.focus = focus || pts[pts.length - 1];
-  layout(st, { side, pts, holder, names: [...names], focus: st.focus });
+  layout(st, { side, pts, holder, names: [...names], focus: st.focus, def: st.def });
 }
 
 /* 選手を置く。ボールを持つチームは前へ、守るチームは下がってボールの側へ寄る */
-function layout(st, { side, pts, holder, names, keep, focus, still }) {
+function layout(st, { side, pts, holder, names, keep, focus, still, def }) {
   const end = focus || pts[pts.length - 1];
   const target = {};
   for (const s of ["H", "A"]) {
@@ -139,6 +147,8 @@ function layout(st, { side, pts, holder, names, keep, focus, still }) {
   // ボールを持つ選手はボールの場所へ
   const hp = focus && focus !== pts[pts.length - 1] ? focus : pts[pts.length - 1];
   if (holder && target[holder.side + holder.id]) target[holder.side + holder.id] = [hp[0], hp[1] + (holder.side === "H" ? 2.2 : -2.2)];
+  // 守りの選手は、ボールを持つ選手のゴール側に寄せる
+  if (def && target[def.side + def.id]) { const up = def.side === "H" ? 1 : -1; target[def.side + def.id] = [hp[0] + 3.2, hp[1] + up * 5]; }
   // 同じ場所に重ならないよう、少しずらす
   const keys = Object.keys(target);
   for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) {

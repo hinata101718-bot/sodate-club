@@ -140,10 +140,13 @@ h2:first-child{margin-top:0}
 /* 試合：ピッチの図と、そのタップの文（問65・問66） */
 .main.match{display:flex;flex-direction:column;padding-top:10px;overflow:hidden}
 .stage{position:relative;display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
-svg.pitch{display:block;width:100%;max-width:100%;height:auto;max-height:47vh;border-radius:12px;flex:none;align-self:center;aspect-ratio:100/104}
+svg.pitch{display:block;width:100%;max-width:100%;height:auto;max-height:44vh;border-radius:12px;flex:none;align-self:center;aspect-ratio:100/104}
 .cap{display:flex;flex-direction:column;gap:4px;border-left:6px solid var(--tc);padding:2px 0 2px 10px;overflow-y:auto;min-height:0}
 .cap.neutral{border-left-color:var(--line)}
-.cap .ln{font-size:17px}
+.cap .ln{font-size:21px;font-weight:700;line-height:1.55}
+.cap .ln.hot{font-size:22px}
+.cap .ln.talk{font-size:14px;font-weight:400}
+.cap .ln.info{font-size:17px}
 .logbtn{position:absolute;top:6px;right:6px;font:inherit;font-size:12px;font-weight:700;background:rgba(0,0,0,.45);color:#fff;border:0;border-radius:8px;padding:4px 10px;min-height:30px}
 .log{position:absolute;inset:0;background:var(--paper);display:flex;flex-direction:column;z-index:5;padding:10px max(14px,env(safe-area-inset-left,0px)) 10px max(14px,env(safe-area-inset-right,0px))}
 .log-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
