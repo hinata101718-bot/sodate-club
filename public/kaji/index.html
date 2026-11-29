@@ -1210,7 +1210,7 @@ function renderCal() {
   const tk = todayKey(); let mHits = 0, mSum = 0;
   const diaryMode = !!pid;
   $("calHint").textContent = diaryMode
-    ? "日付をタップすると、下にその日の日記が出ます。記録の確認や付け忘れの追加は「この日の記録を見る」から。「✎」は相手が日記を書いた日、「休」は休みの日です。"
+    ? "日付をタップすると、その日の日記が下に出ます。「休」は休みの日です。"
     : "日付をタップすると、その日の記録を見たり、付け忘れを追加したりできます。「休」は休みの日です。";
   for (let d = 1; d <= days; d++) {
     const k = `${y}-${pad(m + 1)}-${pad(d)}`;
