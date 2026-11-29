@@ -140,9 +140,9 @@ h2:first-child{margin-top:0}
 /* 試合：ピッチの図と、そのタップの文（問65・問66） */
 .main.match{display:flex;flex-direction:column;padding-top:10px;overflow:hidden}
 /* 図は残りの高さに合わせて縮み、文はかならず全部見える */
-.stage{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px;flex:1;min-height:0}
-svg.pitch{display:block;height:100%;width:auto;max-width:100%;border-radius:12px;justify-self:center;aspect-ratio:100/104;min-height:0}
-.cap{display:flex;flex-direction:column;gap:4px;border-left:6px solid var(--tc);padding:2px 0 2px 10px;min-height:3.2em}
+.stage{position:relative;display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;overflow:hidden}
+svg.pitch{display:block;flex:none;max-width:100%;border-radius:12px;align-self:center}
+.cap{flex:none;display:flex;flex-direction:column;gap:4px;border-left:6px solid var(--tc);background:#fff;border-radius:0 12px 12px 0;box-shadow:0 1px 0 var(--line);padding:8px 12px;min-height:3.4em}
 .cap.neutral{border-left-color:var(--line)}
 .cap .ln{font-size:21px;font-weight:700;line-height:1.55}
 .cap .ln.hot{font-size:22px}

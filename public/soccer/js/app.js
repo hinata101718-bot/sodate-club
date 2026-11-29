@@ -336,6 +336,17 @@ function momRow() {
     el("div", { class: "mom-bar" }, el("i", { class: "mom-mid" }), el("i", { class: "mom-fill", style: `${side === "H" ? "right:50%" : "left:50%"};width:${w}%;background:${D.colorOf(teamColor(side)).main}` })),
     el("span", { class: "mom-w", text: word }));
 }
+/* 図の大きさを、文が入るぶんを残した高さに合わせる（iPhoneのSafariで図が文に重なっていた） */
+function fitPitch() {
+  if (!M || !M.stage || !M.pitch) return;
+  const svgEl = M.pitch.root;
+  const H = M.stage.clientHeight, W = M.stage.clientWidth;
+  const capH = M.cap.offsetHeight;
+  const h = Math.max(120, Math.min(H - capH - 10, W * 1.04));
+  svgEl.style.height = `${Math.floor(h)}px`;
+  svgEl.style.width = `${Math.floor(h / 1.04)}px`;
+}
+window.addEventListener("resize", () => fitPitch());
 function renderMatch() {
   $app.classList.remove("chance");
   scoreboard();
@@ -346,6 +357,7 @@ function renderMatch() {
   M.feed = el("div", { class: "feed" });
   M.log = el("div", { class: "log", hidden: true }, el("div", { class: "log-h" }, el("b", { text: "実況の記録" }), btn("閉じる", () => { M.log.hidden = true; }, "chip")), M.feed);
   const stage = el("div", { class: "stage" }, M.pitch.root, M.cap);
+  M.stage = stage;
   put($main, stage, M.log);
   $main.classList.add("match");
   matchFooter();
@@ -381,6 +393,7 @@ function addLines(lines, first) {
   M.cap.setAttribute("style", color ? colorVars(color) : "");
   M.cap.classList.toggle("neutral", !lineSide);
   for (const ln of lines) M.cap.append(lineNode(ln));
+  fitPitch();
   if (M.pitch) PI.show(M.pitch, lines, M.side);
 }
 /* 止めるところ（brk）で区切る */
