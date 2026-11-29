@@ -248,6 +248,9 @@ textarea { font: inherit; color: var(--sumi); background: var(--btn); border: 1p
 .cell .notetag { position: absolute; top: -2px; left: 0; font-size: .7rem; font-weight: 700; line-height: 1; }
 .cell .pdot { position: absolute; bottom: 1px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--accent); }
 .cell.today { box-shadow: inset 0 0 0 2px var(--accent); }
+.cell.sel { box-shadow: inset 0 0 0 2px var(--sumi); }
+.cell.today.sel { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 2px var(--sumi); }
+.daylog { display: block; margin: 10px auto 0; }
 .cell.future { opacity: .35; cursor: default; }
 .cell.pad { visibility: hidden; }
 .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .85rem; color: var(--sub); margin-top: 12px; }
@@ -455,7 +458,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, .quote-veil:f
         <div class="stat"><div class="k">今月の合計</div><div class="v"><span id="mSum">0</span><small>pt</small></div></div>
       </div>
     </div>
-    <p class="hint">日付をタップすると、その日の記録を見たり、付け忘れを追加したりできます。「休」は休みの日です。</p>
+    <p class="hint" id="calHint">日付をタップすると、その日の記録を見たり、付け忘れを追加したりできます。「休」は休みの日です。</p>
 
     <!-- 日記 -->
     <div class="diary" id="calDiary" hidden>
@@ -465,6 +468,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, .quote-veil:f
           <div class="d" id="pDate"></div>
           <button class="arrow" type="button" id="pNext" aria-label="次の日">›</button>
         </div>
+        <button class="btn sm daylog" type="button" id="pLog">この日の記録を見る</button>
       </div>
       <div class="card fair" id="diaryFair">
         <h2 class="fair-h">ふたりの日記</h2>
@@ -1204,6 +1208,10 @@ function renderCal() {
   const first = new Date(y, m, 1).getDay(); const days = new Date(y, m + 1, 0).getDate();
   for (let i = 0; i < first; i++) cal.appendChild(el("div", "cell pad"));
   const tk = todayKey(); let mHits = 0, mSum = 0;
+  const diaryMode = !!pid;
+  $("calHint").textContent = diaryMode
+    ? "日付をタップすると、下にその日の日記が出ます。記録の確認や付け忘れの追加は「この日の記録を見る」から。「✎」は相手が日記を書いた日、「休」は休みの日です。"
+    : "日付をタップすると、その日の記録を見たり、付け忘れを追加したりできます。「休」は休みの日です。";
   for (let d = 1; d <= days; d++) {
     const k = `${y}-${pad(m + 1)}-${pad(d)}`;
     const future = k > tk; const v = sumOf(k), h = hit(k);
@@ -1219,7 +1227,11 @@ function renderCal() {
     if (day(k).off) c.append(el("span", "offtag", "休"));
     if (ph) c.append(el("span", nameCls("pdot", pid)));
     if (pn) c.append(el("span", nameCls("notetag", pid), "✎"));
-    if (!future) c.addEventListener("click", () => { state.sel = k === tk ? null : k; state.tab = "log"; render(); window.scrollTo(0, 0); });
+    if (diaryMode && k === (state.pSel || tk)) { c.classList.add("sel"); c.setAttribute("aria-current", "date"); }
+    if (!future) c.addEventListener("click", () => {
+      if (diaryMode) { state.pSel = k === tk ? null : k; render(); $("calDiary").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+      state.sel = k === tk ? null : k; state.tab = "log"; render(); window.scrollTo(0, 0);
+    });
     cal.appendChild(c);
   }
   $("mHits").textContent = mHits; $("mSum").textContent = mSum;
@@ -1367,6 +1379,7 @@ $("settingsBtn").addEventListener("click", openSettings);
 $("settingsClose").addEventListener("click", () => { state.settings = false; render(); });
 $("inviteGo").addEventListener("click", openSettings);
 $("inviteGo2").addEventListener("click", openSettings);
+$("pLog").addEventListener("click", () => { state.sel = state.pSel; state.tab = "log"; local.set("kaji2.tab", state.tab); render(); window.scrollTo(0, 0); });
 $("offBtn").addEventListener("click", toggleOff);
 $("backToday").addEventListener("click", () => { state.sel = null; render(); });
 $("quoteOpen").addEventListener("click", () => showQuote(curKey(), false));
