@@ -2,7 +2,7 @@
    お金の単位は「万円」。時間の単位は「月」（t=0 が1年目4月）。
    もとになる記録：docs/jinji/hearing.md、企画書：docs/jinji/kikaku.md、日本語：docs/jinji/nihongo.md */
 
-export const VERSION = 1;
+export const VERSION = 2;
 
 /* ===== 能力（問17・問21） ===== */
 export const ABILITIES = [
@@ -22,19 +22,72 @@ export const grade = (v) => (v >= 80 ? "S" : v >= 65 ? "A" : v >= 50 ? "B" : v >
    main・sub：その部署で生きる能力。need：社員数（社長を除く）から決まる「必要な人数」。
    short：人が足りないときに月報に出る言葉 */
 export const DEPTS = [
-  { key: "dev", name: "開発", main: "tech", sub: "wits", need: (n) => Math.max(1, Math.round(n * 0.36)), short: "開発が追いつかない" },
-  { key: "sales", name: "営業", main: "sales", sub: "grit", need: (n) => Math.max(1, Math.round(n * 0.24)), short: "営業の手が回らない" },
-  { key: "hr", name: "人事", main: "admin", sub: "sales", need: (n) => Math.max(1, Math.ceil(n / 14)), short: "採用の手が回らない" },
-  { key: "plan", name: "企画", main: "plan", sub: "wits", need: (n) => (n >= 10 ? Math.ceil(n / 14) : 0), short: "企画が止まった" },
-  { key: "pr", name: "広報", main: "plan", sub: "sales", need: (n) => (n >= 14 ? Math.ceil(n / 20) : 0), short: "発信が減った" },
-  { key: "acct", name: "経理", main: "admin", sub: "wits", need: (n) => (n >= 8 ? Math.ceil(n / 16) : 0), short: "経費の処理が遅れた" },
-  { key: "ga", name: "総務", main: "admin", sub: "grit", need: (n) => (n >= 16 ? Math.ceil(n / 22) : 0), short: "雑務がたまった" },
-  { key: "labor", name: "労務", main: "admin", sub: "coach", need: (n) => (n >= 24 ? Math.ceil(n / 28) : 0), short: "勤怠の確認が遅れた" },
-  { key: "strat", name: "経営企画", main: "plan", sub: "wits", need: (n) => (n >= 30 ? Math.ceil(n / 35) : 0), short: "計画が遅れた" },
-  { key: "legal", name: "法務", main: "admin", sub: "wits", need: (n) => (n >= 35 ? Math.ceil(n / 40) : 0), short: "契約書の確認が遅れた" },
+  { key: "dev", name: "開発", main: "tech", sub: "wits", need: (n) => Math.max(1, Math.round(n * 0.5)), short: "開発が追いつかない" },
+  { key: "sales", name: "営業", main: "sales", sub: "grit", need: (n) => Math.max(1, Math.round(n * 0.2)), short: "営業の手が回らない" },
+  { key: "hr", name: "人事", main: "admin", sub: "sales", need: (n) => Math.max(1, Math.ceil(n / 20)), short: "採用の手が回らない" },
+  { key: "plan", name: "企画", main: "plan", sub: "wits", need: (n) => (n >= 16 ? Math.ceil(n / 20) : 0), short: "企画が止まった" },
+  { key: "pr", name: "広報", main: "plan", sub: "sales", need: (n) => (n >= 22 ? Math.ceil(n / 30) : 0), short: "発信が減った" },
+  { key: "acct", name: "経理", main: "admin", sub: "wits", need: (n) => (n >= 12 ? Math.ceil(n / 25) : 0), short: "経費の処理が遅れた" },
+  { key: "ga", name: "総務", main: "admin", sub: "grit", need: (n) => (n >= 26 ? Math.ceil(n / 35) : 0), short: "雑務がたまった" },
+  { key: "labor", name: "労務", main: "admin", sub: "coach", need: (n) => (n >= 35 ? Math.ceil(n / 45) : 0), short: "勤怠の確認が遅れた" },
+  { key: "strat", name: "経営企画", main: "plan", sub: "wits", need: (n) => (n >= 40 ? Math.ceil(n / 60) : 0), short: "計画が遅れた" },
+  { key: "legal", name: "法務", main: "admin", sub: "wits", need: (n) => (n >= 45 ? Math.ceil(n / 70) : 0), short: "契約書の確認が遅れた" },
 ];
 export const deptOf = (k) => DEPTS.find((d) => d.key === k);
 export const deptName = (k) => deptOf(k).name + "部";
+
+/* ===== 等級（問124・問195・問201）。lo〜hi は月給の幅（万円） ===== */
+export const RANKS = [
+  { key: "TC", lo: 19, hi: 26, step: 1 },
+  { key: "TCL", name: "TC-L", lo: 24, hi: 31, step: 1 },
+  { key: "TM", lo: 30, hi: 40, step: 1.5 },
+  { key: "FM", lo: 38, hi: 48, step: 2 },
+  { key: "DM", lo: 46, hi: 58, step: 2 },
+  { key: "GM", lo: 56, hi: 76, step: 3 },
+];
+export const rankOf = (k) => RANKS.find((r) => r.key === k);
+export const rankName = (k) => (k === "BOSS" ? "社長" : rankOf(k).name || k);
+export const rankIdx = (k) => RANKS.findIndex((r) => r.key === k);
+
+/* ===== チームの仕事（問155・問181・問182・問214） ===== */
+export const JOBS = [
+  { key: "jdev", dept: "dev", name: "受託開発", main: "tech", sub: "wits" },
+  { key: "adev", dept: "dev", name: "アプリ開発", main: "tech", sub: "plan" },
+  { key: "jsales", dept: "sales", name: "受託営業", main: "sales", sub: "grit" },
+  { key: "asales", dept: "sales", name: "アプリ営業", main: "sales", sub: "wits" },
+  { key: "jplan", dept: "plan", name: "受託の企画", main: "plan", sub: "wits" },
+  { key: "aplan", dept: "plan", name: "アプリの企画", main: "plan", sub: "tech" },
+  { key: "recruit", dept: "hr", name: "採用", main: "sales", sub: "admin" },
+  { key: "system", dept: "hr", name: "制度・評価", main: "admin", sub: "coach" },
+  { key: "pr", dept: "pr", name: "広報", main: "plan", sub: "sales" },
+  { key: "acct", dept: "acct", name: "経理", main: "admin", sub: "wits" },
+  { key: "ga", dept: "ga", name: "総務", main: "admin", sub: "grit" },
+  { key: "labor", dept: "labor", name: "労務", main: "admin", sub: "coach" },
+  { key: "strat", dept: "strat", name: "経営企画", main: "plan", sub: "wits" },
+  { key: "legal", dept: "legal", name: "法務", main: "admin", sub: "wits" },
+];
+export const jobOf = (k) => JOBS.find((j) => j.key === k);
+export const jobsOf = (dept) => JOBS.filter((j) => j.dept === dept);
+
+/* ===== 受託案件（問160・問215・問224） ===== */
+export const SIZES = {
+  S: { name: "小", months: 2, need: 2, value: 400 },
+  M: { name: "中", months: 4, need: 4, value: 1600 },
+  L: { name: "大", months: 8, need: 8, value: 6000 },
+};
+export const CLIENTS = ["丸三商事", "ひかり病院", "西町小学校", "東部運輸", "みなと信用金庫", "青葉不動産", "さくら歯科", "北山製作所", "中央市役所", "いろは書店", "大川電機", "ふたば保育園", "海野水産", "山手ホテル", "あおい薬局", "松風物流", "日の出食品", "こだま工業", "南町商店会", "わかば介護"];
+export const THINGS = ["勤怠システム", "予約サイト", "連絡アプリ", "配車システム", "在庫管理", "会員サイト", "請求システム", "受付アプリ", "顧客管理", "発注システム", "シフト管理", "社内ポータル"];
+
+/* ===== 社長の方針（問174・問176・問227） ===== */
+export const POLICIES = [
+  { key: "app", text: "自社アプリの契約数を前年比150%にする" },
+  { key: "juku", text: "受託売上を前年比130%にする" },
+  { key: "profit", text: "人件費率を60%以下にする" },
+  { key: "people", text: "離職率を10%以下にし、新卒を育てる" },
+];
+
+/* ===== 表彰（問152・問203） ===== */
+export const AWARDS = { mvp: "MVP", rookie: "新人賞", team: "ベストチーム", long: "勤続表彰" };
 
 /* ===== 役職（問28） ===== */
 export const ROLES = {
@@ -131,7 +184,53 @@ export const QUESTIONS = [
   { key: "holiday", q: "休みの日は何をしていますか？", grad: "休みの日は何をしていますか？", hint: "動物" },
   { key: "want", q: "うちで何をしたいですか？", grad: "うちで何をしたいですか？", hint: "希望・地頭" },
   { key: "pay", q: "希望の月給は？", grad: "希望の月給は？", hint: "望みの月給" },
+  { key: "quit", q: "前の会社を辞める理由は？", grad: "就職先を選ぶときに大事にしていることは？", hint: "転職の多さ・不満" },
+  { key: "boss", q: "どんな上司と合いますか？", grad: "どんな先輩と合いそうですか？", hint: "相性・動物" },
+  { key: "ot", q: "残業や休日出勤については？", grad: "忙しい時期の働き方は？", hint: "粘り強さ" },
+  { key: "best", q: "これまでで一番の成果・失敗は？", grad: "これまでで一番がんばったことは？", hint: "仕事の腕・地頭" },
+  { key: "role", q: "チームではどんな役回りが多い？", grad: "グループではどんな役回りが多い？", hint: "マネジメント力" },
+  { key: "study", q: "最近勉強していることは？", grad: "最近勉強していることは？", hint: "伸びしろ" },
+  { key: "future", q: "5年後はどうなっていたい？", grad: "5年後はどうなっていたい？", hint: "希望・上を目指すか" },
+  { key: "license", q: "持っている資格は？", grad: "持っている資格は？", hint: "事務力・技術力" },
+  { key: "home", q: "通勤や住まいは？", grad: "通勤や住まいは？", hint: "長く勤められるか" },
 ];
+/* 新しく足した質問の答え（です・まで、話を盛らない） */
+export const ANSWERS2 = {
+  quit: { many: "正直に言うと、今回で4社目です。合わないと感じると、早めに動いてしまいます。", boss: "上司とのやり方が合わなくて。続けるのは難しいと思いました。", grow: "今の会社では、できる仕事がもう増えないと感じています。", pay: "給料が何年も上がっていません。", grad: { hi: "長く働けるかどうかです。", mid: "どんな仕事ができるかです。", lo: "正直、まだ決めきれていません。" } },
+  boss: ["きちんと決めてくれる人がやりやすいです。", "細かく言われないほうが力が出ます。", "困ったときに相談できる人がいいです。", "はっきり言ってくれる人がいいです。結果で判断してほしいです。", "任せてもらえると、こだわって仕上げます。", "話しやすい人がいいです。", "急がせない人だと助かります。", "やり方を決めつけない人がいいです。", "決めるのが早い人がいいです。", "理由を説明してくれる人がいいです。", "一緒に走ってくれる人がいいです。", "チームの雰囲気を大事にする人がいいです。"],
+  ot: { hi: "必要なときは構いません。終わらせるのが先だと思っています。", mid: "月に20時間くらいまでなら大丈夫です。", lo: "できれば定時で帰りたいです。家のこともあるので。" },
+  best: { hi: "前の会社で、止まりかけた案件を引き継いで納期に間に合わせました。", mid: "大きな失敗はないですが、目立った成果も多くはないです。", lo: "確認を怠って、お客さんに迷惑をかけたことがあります。" },
+  role: { hi: "気づくとまとめ役になっていることが多いです。", mid: "まとめ役の人を支えることが多いです。", lo: "言われたことをきちんとやる役が多いです。" },
+  study: { hi: "仕事のあとに、オンラインの講座を続けています。", mid: "仕事で使うことは、その都度調べています。", lo: "最近は、あまりできていません。" },
+  future: { up: "チームをまとめる立場になっていたいです。", keep: "現場で、手を動かし続けていたいです。", wish: (d) => `${d}の仕事を任されていたいです。` },
+  license: { tech: "基本情報技術者を持っています。", admin: "簿記の2級を持っています。", none: "特にありません。" },
+  home: { near: "電車で20分くらいです。長く住むつもりです。", far: "片道1時間半かかります。引っ越しは考えていません。", mid: "電車で40分くらいです。" },
+};
+/* 迷いどころ（問157） */
+export const DILEMMAS = { rel: "腕はいいが相性が心配", pay: "給料が高い", hop: "転職が多い" };
+
+/* ===== 言葉（問221〜243） ===== */
+export const GREET = {
+  grad: { tech: "大学では情報工学を学びました。", sales: "アルバイトでは接客をしていました。", plan: "サークルで学園祭の企画をしていました。", admin: "大学では経済学を学びました。" },
+  tail: ["よろしくお願いします。", "早く仕事を覚えます。", "一日でも早く役に立てるようがんばります。"],
+};
+export const EXIT_KIND = { retire: "定年退職", job: "自己都合退職（転職）", boss: "自己都合退職（上司と合わない）", peer: "自己都合退職（合わない人がいる）", busy: "自己都合退職（忙しすぎる）", wish: "自己都合退職（希望と違う）", pay: "自己都合退職（給料が低い）", mood: "自己都合退職", vol: "希望退職", sick: "休職から退職" };
+export const EXIT_SAY = {
+  retire: (e) => (e ? `入ったときは社員が${e}人もいませんでした。お世話になりました。` : "長い間、お世話になりました。"),
+  job: (e) => (e ? `${e}は大変でしたが、いい経験でした。` : "ここで学んだことを、次で生かします。"),
+  bad: ["もう少し、話を聞いてほしかったです。", "最後まで、自分の居場所が見つかりませんでした。", "仕方ないと思っています。"],
+  vol: "会社のことを考えて決めました。",
+  sick: "体を立て直すことを優先します。",
+};
+/* 一次評価の一言（問223） */
+export const EVAL_SAY = {
+  S: ["期待を大きく超えた", "チームを引っぱった"],
+  A: ["安定して成果を出した", "納期も守った"],
+  B: ["求められたことはこなした", "大きな問題はない"],
+  C: ["仕事は丁寧だが遅い", "成果が少ない"],
+  D: ["成果が出ていない", "ミスが多い"],
+};
+
 
 /* 答え（です・ますで、本当の面接で言いそうなこと。話を盛らない） */
 export const ANSWERS = {
