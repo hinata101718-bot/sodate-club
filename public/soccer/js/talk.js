@@ -282,6 +282,8 @@ export function sceneLines(m, sc) {
   const tag = (p, key) => {
     const name = D.SPECIAL[key]?.name;
     if (!name || !p) return;
+    // 動きの前に出る特技は、次の文につける
+    if (["winger", "super", "cover", "target", "block", "pkstop", "throw"].includes(key)) { tagWait.push({ p, name }); return; }
     for (let i = lines.length - 1; i >= 0 && i >= lines.length - 3; i--) if (lines[i].segs.some((s) => s && s.p === p)) { if (!lines[i].tags.includes(name)) lines[i].tags.push(name); return; }
     tagWait.push({ p, name });
   };
@@ -294,6 +296,8 @@ export function sceneLines(m, sc) {
   let i = 0;
   while (i < beats.length) {
     const b = beats[i];
+    // セットプレーの前で止める（1回のタップで進みすぎないように）
+    if ((b.kind === "corner" || b.kind === "fk" || b.kind === "pk") && lines.length) lines[lines.length - 1].brk = true;
     const side = b.p ? b.p.side : b.side ?? sc.side;
     const ctx = { ...b, T: short(side), O: side ? short(other(side)) : "", Z: ZONE[b.z ?? 2], side: sideOf(b.q || b.p) };
     // つなぎのパスをまとめる（問54）
@@ -391,7 +395,8 @@ export function sceneLines(m, sc) {
       case "shot": {
         const key = { long: "shotLong", box: "shotBox", close: "shotClose", oneone: "shotOneone", head: "shotHead", fk: "shotFk", pk: "shotPk", rebound: "shotRebound" }[b.k] || "shotBox";
         const list = key === "shotBox" ? T.shotBox.filter((s) => !s.includes(b.p.foot === "左" ? "右足" : "左足")) : T[key];
-        push("hot", side, choose(m, key, list), ctx);
+        const ln = push("hot", side, choose(m, key, list), ctx);
+        if (ln) ln.brk = true; // シュートの結果は次のタップで
         break;
       }
       case "blocked": say("blocked", ctx, b.d.side, "warm"); break;
@@ -441,7 +446,7 @@ export function sceneLines(m, sc) {
       case "pkEnd": push("info", null, `PK戦は${b.pk[0]}-${b.pk[1]}。${m.t[b.side].short}の勝利！`, {}); break;
       default: break;
     }
-    flushTags();
+    if (b.kind !== "special") flushTags();
     i++;
   }
   if (sc.kind === "play") { const c = commentary(m, sc); if (c) lines.push(c); }

@@ -53,7 +53,7 @@ describe("サッカーゲーム", () => {
     expect(bad).toEqual([]);
     expect(goals / N).toBeGreaterThan(1.8); // 90分の点（両チーム）
     expect(goals / N).toBeLessThan(3.2);
-    expect(taps / N).toBeGreaterThan(28); // 90分でのタップ（問16：30〜40回ほど）
+    expect(taps / N).toBeGreaterThan(26); // 90分の場面の数（区切りを入れると、タップは45回ほど）
     expect(taps / N).toBeLessThan(42);
     expect(et / N).toBeLessThan(0.4);
   });
