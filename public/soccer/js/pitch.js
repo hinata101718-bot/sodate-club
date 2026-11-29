@@ -68,11 +68,15 @@ function ballPath(ln, prev) {
   const r = ballPath0(ln, prev);
   // 文に出てくる守りの選手を、ボールのそばに置く
   if (r && b.d && r.holder !== b.d) r.def = b.d;
+  // 文の主語の選手（ボールを動かした人）は、線の始まりに置く
+  if (r && !r.from && b.p && r.holder !== b.p && r.pts.length) r.from = b.p;
   // 線の端に、出した選手と受けた選手を置く
   if (r && !r.snaps) {
     r.snaps = [];
-    if (r.from && r.pts.length > 1) r.snaps.push([r.from, r.pts[0]]);
+    if (r.from && r.pts.length) r.snaps.push([r.from, r.pts[0]]);
     if (ln.run) ln.run.forEach((x, i) => { r.snaps.push([x.q, r.pts[i + 1]]); if (i === 0) r.snaps.push([x.p, r.pts[0]]); });
+    // ねらった相手（パスが通らなかったとき）も、ボールの先のそばに置く
+    if (!ln.run && b.q && r.holder !== b.q && r.pts.length) { const e = r.pts[r.pts.length - 1]; const up = b.q.side === "H" ? -1 : 1; r.snaps.push([b.q, [e[0] - 3.5, e[1] + up * 4]]); }
   }
   return r;
 }
@@ -103,7 +107,16 @@ function ballPath0(ln, prev) {
       const from = b.k === "pk" ? at(s, 89, 50) : b.k === "fk" && prev ? prev : at(s, d, clamp(laneOf(b.p), 28, 72));
       return { side: s, pts: [from, at(s, 99, 50)], holder: b.p, focus: from };
     }
-    case "save": case "miss": case "blocked": case "goal": case "goalPending": case "gkclaim": case "headclear": case "rebound":
+    case "headclear": case "gkclaim": case "blocked": {
+      // ゴール前の競り合い：ボールはその場で、競った2人をそこに置く
+      const e = prev || [50, 52];
+      const who = b.d || b.gk, att = b.q || b.p;
+      const snaps = [];
+      if (who) snaps.push([who, [e[0] + 2, e[1] + (who.side === "H" ? 2 : -2)]]);
+      if (att && att !== who) snaps.push([att, [e[0] - 2.5, e[1]]]);
+      return { side: who ? who.side : "H", pts: [e], holder: null, still: true, snaps };
+    }
+    case "save": case "miss": case "goal": case "goalPending": case "rebound":
       return null; // ボールはゴール前のまま
     case "foul": case "fk": case "pk": case "restart": case "start": return { side: b.p ? b.p.side : "H", pts: prev ? [prev] : [[50, 52]], holder: b.p || null, still: true };
     case "goalkick": case "gkhold": return { side: b.p.side, pts: [at(b.p.side, 7, 50)], holder: b.p };
@@ -119,7 +132,8 @@ export function show(st, lines, sceneSide) {
   let pts = [], side = st.side || sceneSide || "H", holder = st.holder || null, last = [st.bx, st.by], focus = null;
   const snaps = [];
   const names = new Set();
-  for (const ln of lines) for (const s of ln.segs) if (s && s.p) names.add(s.p.side + s.p.id);
+  // 図に名前を出すのは、プレーの文に出てきた選手だけ（交代の知らせや解説はのぞく）
+  for (const ln of lines) if (ln.cls !== "info" && ln.cls !== "talk") for (const s of ln.segs) if (s && s.p) names.add(s.p.side + s.p.id);
   for (const ln of lines) {
     const bp = ballPath(ln, last);
     if (!bp) continue;
