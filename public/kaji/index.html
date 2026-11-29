@@ -245,14 +245,20 @@ textarea { font: inherit; color: var(--sumi); background: var(--btn); border: 1p
 .cell svg .core { fill: var(--beni); opacity: .45; }
 .cell.hit .dn { font-weight: 700; }
 .cell .offtag { position: absolute; top: -2px; right: 0; font-size: .66rem; color: var(--accent); font-weight: 700; }
+.cell .notetag { position: absolute; top: -2px; left: 0; font-size: .7rem; font-weight: 700; line-height: 1; }
 .cell .pdot { position: absolute; bottom: 1px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--accent); }
 .cell.today { box-shadow: inset 0 0 0 2px var(--accent); }
+.cell.sel { box-shadow: inset 0 0 0 2px var(--sumi); }
+.cell.today.sel { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 2px var(--sumi); }
+.daylog { display: block; margin: 10px auto 0; }
 .cell.future { opacity: .35; cursor: default; }
 .cell.pad { visibility: hidden; }
 .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .85rem; color: var(--sub); margin-top: 12px; }
 .legend b, .legend i { display: inline-block; vertical-align: middle; margin-right: 6px; border-radius: 50%; }
 .legend b { width: 12px; height: 12px; background: var(--beni-soft); border: 1px solid var(--beni); }
 .legend i { width: 7px; height: 7px; background: var(--accent); }
+.legend .nt { font-weight: 700; margin-right: 4px; }
+.diary { display: flex; flex-direction: column; gap: 20px; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
 .stat { text-align: center; }
 .stat + .stat { border-left: 1px solid var(--line); }
@@ -376,7 +382,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, .quote-veil:f
   <nav class="tabs" role="tablist" aria-label="画面の切り替え">
     <button class="tab" role="tab" id="tab-log" data-tab="log" aria-selected="true">記録</button>
     <button class="tab" role="tab" id="tab-reward" data-tab="reward" aria-selected="false">ご褒美</button>
-    <button class="tab" role="tab" id="tab-diary" data-tab="diary" aria-selected="false" hidden>日記</button>
   </nav>
 
   <!-- 記録 -->
@@ -437,28 +442,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, .quote-veil:f
     </div>
   </section>
 
-  <!-- 日記 -->
-  <section class="panel" id="panel-diary" role="tabpanel" aria-labelledby="tab-diary" hidden>
-    <div class="card" id="diaryCard">
-      <div class="daypager">
-        <button class="arrow" type="button" id="pPrev" aria-label="前の日">‹</button>
-        <div class="d" id="pDate"></div>
-        <button class="arrow" type="button" id="pNext" aria-label="次の日">›</button>
-      </div>
-    </div>
-    <div class="card fair" id="diaryFair">
-      <h2 class="fair-h">ふたりの日記</h2>
-      <div class="fair-list" id="fairList"></div>
-    </div>
-    <div class="card" id="diaryNotes">
-      <div class="notes" id="notes"></div>
-    </div>
-    <div class="card invite-nudge" id="diaryInvite" hidden>
-      <span>日記はパートナーと共有します。まずはパートナーを招待してください</span>
-      <button class="btn sm" type="button" id="inviteGo2">招待する</button>
-    </div>
-  </section>
-
   <!-- カレンダー -->
   <section class="panel" id="panel-cal" aria-label="カレンダー" hidden>
     <div class="card">
@@ -468,14 +451,38 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, .quote-veil:f
         <button class="arrow" type="button" id="nextM" aria-label="次の月">›</button>
       </div>
       <div class="cal" id="cal"></div>
-      <div class="legend"><span><b></b>目標達成</span><span id="legendP" hidden><i></i><span id="legendPName"></span>が達成</span></div>
+      <div class="legend"><span><b></b>目標達成</span><span id="legendP" hidden><i></i><span id="legendPName"></span>が達成</span><span id="legendN" hidden><span class="nt" id="legendNMark">✎</span><span id="legendNName"></span>の日記あり</span></div>
       <div class="stats">
         <div class="stat"><div class="k">連続達成</div><div class="v"><span id="streak">0</span><small>日</small></div></div>
         <div class="stat"><div class="k">今月の達成</div><div class="v"><span id="mHits">0</span><small>日</small></div></div>
         <div class="stat"><div class="k">今月の合計</div><div class="v"><span id="mSum">0</span><small>pt</small></div></div>
       </div>
     </div>
-    <p class="hint">日付をタップすると、その日の記録を見たり、付け忘れを追加したりできます。「休」は休みの日です。</p>
+    <p class="hint" id="calHint">日付をタップすると、その日の記録を見たり、付け忘れを追加したりできます。「休」は休みの日です。</p>
+
+    <!-- 日記 -->
+    <div class="diary" id="calDiary" hidden>
+      <div class="card" id="diaryCard">
+        <div class="daypager">
+          <button class="arrow" type="button" id="pPrev" aria-label="前の日">‹</button>
+          <div class="d" id="pDate"></div>
+          <button class="arrow" type="button" id="pNext" aria-label="次の日">›</button>
+        </div>
+        <button class="btn sm daylog" type="button" id="pLog">この日の記録を見る</button>
+      </div>
+      <div class="card fair" id="diaryFair">
+        <h2 class="fair-h">ふたりの日記</h2>
+        <div class="fair-list" id="fairList"></div>
+      </div>
+      <div class="card" id="diaryNotes">
+        <div class="notes" id="notes"></div>
+      </div>
+      <div class="card invite-nudge" id="diaryInvite" hidden>
+        <span>日記はパートナーと共有します。まずはパートナーを招待してください</span>
+        <button class="btn sm" type="button" id="inviteGo2">招待する</button>
+      </div>
+    </div>
+
   </section>
 
   <!-- ご褒美 -->
@@ -984,8 +991,8 @@ function render() {
   if (needLogin) { renderAuth(); setSync(state.authKnown ? "" : "読み込み中…"); return; }
   if (loading) { setSync("読み込み中…"); return; }
 
-  $("tab-diary").hidden = !state.cloud;
-  if (state.tab === "diary" && !state.cloud) state.tab = "log";
+  if (state.tab === "diary") state.tab = state.cloud ? "cal" : "log";
+  $("calDiary").hidden = !state.cloud;
   $("balance").textContent = balance();
   const myCol = state.cloud && state.me ? colorOf(state.me.uid) : "";
   if (myCol) document.documentElement.dataset.me = myCol; else delete document.documentElement.dataset.me;
@@ -993,7 +1000,7 @@ function render() {
   document.querySelector(".tabs").hidden = showSettings;
   $("panel-settings").hidden = !showSettings;
   document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === state.tab)));
-  ["log", "diary", "cal", "reward"].forEach((t) => { $("panel-" + t).hidden = showSettings || state.tab !== t; });
+  ["log", "cal", "reward"].forEach((t) => { $("panel-" + t).hidden = showSettings || state.tab !== t; });
   $("backupCard").hidden = state.cloud || state.tab !== "log";
   $("settingsBtn").hidden = showSettings;
   $("calBtn").hidden = $("app").hidden || showSettings;
@@ -1194,11 +1201,17 @@ function renderCal() {
   const pid = state.cloud && paired() ? partnerId() : null;
   $("legendP").hidden = !pid;
   if (pid) { $("legendPName").textContent = nameOf(pid); document.querySelector("#legendP i").className = colorOf(pid) ? "c-" + colorOf(pid) : ""; }
+  $("legendN").hidden = !pid;
+  if (pid) { $("legendNName").textContent = nameOf(pid); $("legendNMark").className = nameCls("nt", pid); }
   const cal = $("cal"); cal.textContent = "";
   WD.forEach((w, i) => cal.appendChild(el("div", "wd" + (i === 0 ? " sun" : ""), w)));
   const first = new Date(y, m, 1).getDay(); const days = new Date(y, m + 1, 0).getDate();
   for (let i = 0; i < first; i++) cal.appendChild(el("div", "cell pad"));
   const tk = todayKey(); let mHits = 0, mSum = 0;
+  const diaryMode = !!pid;
+  $("calHint").textContent = diaryMode
+    ? "日付をタップすると、下にその日の日記が出ます。記録の確認や付け忘れの追加は「この日の記録を見る」から。「✎」は相手が日記を書いた日、「休」は休みの日です。"
+    : "日付をタップすると、その日の記録を見たり、付け忘れを追加したりできます。「休」は休みの日です。";
   for (let d = 1; d <= days; d++) {
     const k = `${y}-${pad(m + 1)}-${pad(d)}`;
     const future = k > tk; const v = sumOf(k), h = hit(k);
@@ -1206,12 +1219,19 @@ function renderCal() {
     const c = el("button", "cell" + (h ? " hit" : "") + (k === tk ? " today" : "") + (future ? " future" : "")); c.type = "button";
     c.disabled = future;
     const ph = pid && cHit(k, pid);
-    c.setAttribute("aria-label", `${m + 1}月${d}日 ${v}pt${h ? " 達成" : ""}${day(k).off ? " 休み" : ""}${ph ? `、${nameOf(pid)}も達成` : ""}`);
+    const pnote = pid && (cday(k).notes || {})[pid];
+    const pn = !!(pnote && pnote.text);
+    c.setAttribute("aria-label", `${m + 1}月${d}日 ${v}pt${h ? " 達成" : ""}${day(k).off ? " 休み" : ""}${ph ? `、${nameOf(pid)}も達成` : ""}${pn ? `、${nameOf(pid)}の日記あり` : ""}`);
     if (h) c.appendChild(drawFlower(document.createElementNS(NS, "svg"), false));
     c.appendChild(el("span", "dn", String(d)));
     if (day(k).off) c.append(el("span", "offtag", "休"));
     if (ph) c.append(el("span", nameCls("pdot", pid)));
-    if (!future) c.addEventListener("click", () => { state.sel = k === tk ? null : k; state.tab = "log"; render(); window.scrollTo(0, 0); });
+    if (pn) c.append(el("span", nameCls("notetag", pid), "✎"));
+    if (diaryMode && k === (state.pSel || tk)) { c.classList.add("sel"); c.setAttribute("aria-current", "date"); }
+    if (!future) c.addEventListener("click", () => {
+      if (diaryMode) { state.pSel = k === tk ? null : k; render(); $("calDiary").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+      state.sel = k === tk ? null : k; state.tab = "log"; render(); window.scrollTo(0, 0);
+    });
     cal.appendChild(c);
   }
   $("mHits").textContent = mHits; $("mSum").textContent = mSum;
@@ -1359,6 +1379,7 @@ $("settingsBtn").addEventListener("click", openSettings);
 $("settingsClose").addEventListener("click", () => { state.settings = false; render(); });
 $("inviteGo").addEventListener("click", openSettings);
 $("inviteGo2").addEventListener("click", openSettings);
+$("pLog").addEventListener("click", () => { state.sel = state.pSel; state.tab = "log"; local.set("kaji2.tab", state.tab); render(); window.scrollTo(0, 0); });
 $("offBtn").addEventListener("click", toggleOff);
 $("backToday").addEventListener("click", () => { state.sel = null; render(); });
 $("quoteOpen").addEventListener("click", () => showQuote(curKey(), false));
@@ -1445,7 +1466,8 @@ zenTree(document.body);
 // ---------- 起動 ----------
 {
   const t = local.get("kaji2.tab", null);
-  if (["log", "diary", "cal", "reward"].includes(t)) state.tab = t;
+  if (["log", "cal", "reward"].includes(t)) state.tab = t;
+  if (t === "diary") state.tab = "cal";
 }
 if (!state.cloud) {
   const d = local.get("kaji2.days", null); if (d && typeof d === "object") state.days = d;
