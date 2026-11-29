@@ -56,7 +56,7 @@ const pickR = (r, a) => a[Math.floor(r() * a.length)];
 /* シュートのねらい。結果の文で同じ向きを使う */
 const AIMS = [
   { w: "ゴール右隅へ", s: "右" }, { w: "ゴール左隅へ", s: "左" }, { w: "ゴール右上をねらう", s: "右", up: true }, { w: "ゴール左上をねらう", s: "左", up: true },
-  { w: "低い弾道で", s: "" }, { w: "ニアサイドへ", s: "near" }, { w: "ファーサイドへ巻いていく", s: "far" },
+  { w: "低く抑えたシュート", s: "" }, { w: "ニアサイドへ", s: "near" }, { w: "ファーサイドへ巻いていく", s: "far" },
 ];
 const DIST = { long: [22, 30], box: [12, 18], close: [5, 9], oneone: [10, 14], head: [6, 11], fk: [18, 26], pk: [11, 11], rebound: [5, 8] };
 /* 攻めの人数（前は何人対何人か） */
@@ -464,7 +464,8 @@ export function sceneLines(m, sc) {
         break;
       case "pk": say("pk", ctx, side, "hot"); break;
       case "shot": {
-        aim = pickR(m.r, b.k === "head" ? AIMS.filter((a) => !a.up && a.s !== "") : AIMS);
+        // ヘディングとフリーキック（壁の上を越える）は、低いシュートにしない
+        aim = pickR(m.r, b.k === "head" ? AIMS.filter((a) => !a.up && a.s !== "") : b.k === "fk" ? AIMS.filter((a) => a.s !== "") : AIMS);
         const [d0, d1] = DIST[b.k] || [12, 18];
         const c2 = { ...ctx, foot: footOf(b.p, m.r), dist: d0 + Math.floor(m.r() * (d1 - d0 + 1)), aim: aim.w };
         const SH = {
