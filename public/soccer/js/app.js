@@ -100,6 +100,19 @@ function cheer() {
   src.connect(f).connect(g).connect(a.destination); src.start(t0);
 }
 const click = () => tone(1400, 0.04, "square", 0.03);
+/* 心臓の音（チャンス） */
+function heartbeat() { tone(62, 0.16, "sine", 0.35, 0); tone(55, 0.2, "sine", 0.28, 0.22); }
+/* どよめき（シュートの瞬間） */
+function murmur() {
+  const a = audio(); if (!a) return;
+  const len = 1.1, buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const src = a.createBufferSource(); src.buffer = buf;
+  const f = a.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 500; f.Q.value = 0.8;
+  const g = a.createGain(); const t0 = a.currentTime;
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.12, t0 + 0.5); g.gain.linearRampToValueAtTime(0, t0 + len);
+  src.connect(f).connect(g).connect(a.destination); src.start(t0);
+}
 
 /* ===== 上の帯 ===== */
 function header(title, back) {
@@ -307,10 +320,23 @@ function scoreboard() {
       el("div", { class: "tm" }, el("i", { class: "tc", style: `background:${D.colorOf(teamColor("H")).main}` }), el("span", { text: H.short })),
       el("div", { class: "mid" }, el("div", { class: "sc", text: sc }), el("div", { class: "clock", text: m.period === 5 ? `PK ${v.pk[0]}-${v.pk[1]}` : v.clock })),
       el("div", { class: "tm a" }, el("span", { text: A.short }), el("i", { class: "tc", style: `background:${D.colorOf(teamColor("A")).main}` }))),
+    momRow(),
     el("div", { class: "poss" }, el("span", { text: `${ph}%` }), el("div", { class: "bar", "aria-label": `ボールを持った割合 ${ph}% 対 ${pa}%` }, el("i", { style: `width:${ph}%;background:${D.colorOf(teamColor("H")).main}` }), el("i", { style: `width:${pa}%;background:${D.colorOf(teamColor("A")).main}` })), el("span", { text: `${pa}%` })),
   );
 }
+function momRow() {
+  const mo = M.mom || { H: 0, A: 0 };
+  const v = Math.max(-1, Math.min(1, (mo.H - mo.A) / (mo.H + mo.A + 3)));
+  const side = v >= 0 ? "H" : "A";
+  const w = Math.round(Math.abs(v) * 50);
+  const word = Math.abs(v) < 0.12 ? "互角" : `${M.m.t[side].short}が押している`;
+  return el("div", { class: "mom", "aria-label": `試合の勢い：${word}` },
+    el("span", { class: "mom-l", text: "勢い" }),
+    el("div", { class: "mom-bar" }, el("i", { class: "mom-mid" }), el("i", { class: "mom-fill", style: `${side === "H" ? "right:50%" : "left:50%"};width:${w}%;background:${D.colorOf(teamColor(side)).main}` })),
+    el("span", { class: "mom-w", text: word }));
+}
 function renderMatch() {
+  $app.classList.remove("chance");
   scoreboard();
   clear($main);
   M.feed = el("div", { class: "feed" });
@@ -342,19 +368,73 @@ function addLines(lines, first) {
   if (target) requestAnimationFrame(() => target.scrollIntoView({ block: first ? "start" : "nearest", behavior: "smooth" }));
 }
 /* 止めるところ（brk）で区切る */
+/* ふだんは2行まで、チャンス（hot）は1行ずつ（問63）。解説と点の表示は前の行といっしょに出す */
+const ATTACH = new Set(["talk", "score"]);
 function chunks(lines) {
-  const out = [[]];
-  lines.forEach((ln, i) => { out[out.length - 1].push(ln); if (ln.brk && i < lines.length - 1) out.push([]); });
-  return out;
+  const out = [];
+  let cur = null, count = 0, goalMode = false;
+  const open = () => { cur = []; out.push(cur); count = 0; };
+  for (const ln of lines) {
+    if (!cur) open();
+    if (ATTACH.has(ln.cls) || (goalMode && ln.cls !== "goal")) cur.push(ln);
+    else if (ln.cls === "goal") { if (cur.length) open(); cur.push(ln); goalMode = true; }
+    else if (ln.cls === "hot") { if (cur.length) open(); cur.push(ln); count = 99; }
+    else if (ln.cls === "warm") { if (count >= 1) open(); cur.push(ln); count = 1; }
+    else { if (count >= 2) open(); cur.push(ln); count++; }
+    if (ln.brk) { cur = null; goalMode = false; }
+  }
+  const res = out.filter((c) => c.length);
+  // チャンスのない静かな攻め（4行まで）は、1回で出す
+  if (!lines.some((ln) => ln.cls === "hot" || ln.cls === "goal" || ln.brk) && lines.filter((ln) => !ATTACH.has(ln.cls)).length <= 4) return [lines];
+  return res;
 }
 /* 区切りの続きを出す */
 function reveal() {
   const part = M.queue.shift();
   addLines(part, false);
-  if (part.some((ln) => ln.cls === "goal")) cheer(); else click();
+  effects(part);
   if (part.some((ln) => ln.cls === "score") && M.hold) M.hold.score = nowBoard().score;
-  if (!M.queue.length) M.hold = null;
+  if (!M.queue.length) { M.hold = null; if (M.momNext) { M.mom = M.momNext; M.momNext = null; } }
   finishStep();
+}
+/* チャンスとゴールの演出（問64） */
+const $app = document.getElementById("app");
+function effects(part) {
+  const goalLn = part.find((ln) => ln.cls === "goal");
+  if (goalLn) { $app.classList.remove("chance"); goalFx(part); cheer(); return; }
+  const hot = part.some((ln) => ln.cls === "hot");
+  $app.classList.toggle("chance", hot);
+  if (hot && part.some((ln) => ln.brk)) { heartbeat(); murmur(); }
+  else if (hot) heartbeat();
+  else click();
+}
+function goalFx(part) {
+  const ln = part.find((l) => l.cls === "goal2") || part[0];
+  const seg = ln.segs.find((x) => x && x.p);
+  const p = seg ? seg.p : null;
+  const col = p ? D.colorOf(teamColor(p.side)) : D.colorOf("green");
+  const fx = el("div", { class: "goalfx", style: `--tc:${col.main};--ti:${col.ink}`, onclick: () => fx.remove() },
+    el("div", { class: "gf-in" }, el("div", { class: "gf-big", text: "ゴール！" }), p ? el("div", { class: "gf-who" }, el("span", { class: "gf-no", text: p.num }), p.sei) : null, p ? el("div", { class: "gf-team", text: M.m.t[p.side].name }) : null));
+  document.body.append(fx);
+  $app.classList.remove("shake"); void $app.offsetWidth; $app.classList.add("shake");
+  setTimeout(() => fx.remove(), 2300);
+}
+/* 試合の勢い：相手陣内に入る・シュート・コーナー・ゴールで増え、場面ごとに少しずつ減る */
+function momentum(sc) {
+  const cur = { ...(M.mom || { H: 0, A: 0 }) };
+  cur.H *= 0.72; cur.A *= 0.72;
+  for (const b of sc.beats) {
+    const s = b.p ? b.p.side : sc.side;
+    if (!s) continue;
+    if (b.kind === "pass" && !b.fail && b.z2 >= 3) cur[s] += 0.8;
+    if ((b.kind === "thru" && b.ok) || (b.kind === "dribble" && b.ok && b.z >= 3)) cur[s] += 1;
+    if (b.kind === "cross" && !b.blocked) cur[s] += 1;
+    if (b.kind === "shot") cur[s] += 1.6;
+    if (b.kind === "corner") cur[s] += 0.8;
+    if (b.kind === "goal") cur[s] += 2.5;
+    if (b.kind === "win" && b.counter) cur[s] += 0.8;
+  }
+  return cur;
 }
 function finishStep() {
   const m = M.m;
@@ -384,7 +464,8 @@ function step() {
     M.hold = parts.length ? { ...before, clock: S.clockText(m) } : null;
     if (M.hold && !firstPart.some((ln) => ln.cls === "score")) M.hold.score = before.score;
     addScene(sc.side, firstPart, sc.kind === "pk" ? "PK戦" : "");
-    if (firstPart.some((ln) => ln.cls === "goal")) cheer(); else click();
+    if (sc.kind === "play") M.momNext = momentum(sc);
+    effects(firstPart);
   }
   if (sc.beats.some((b) => b.kind === "pkEnd")) whistle(3);
   finishStep();

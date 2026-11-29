@@ -272,7 +272,7 @@ export function nextScene(m) {
   const evBefore = m.events.length;
   const sc = playPossession(m);
   // 時間を進める
-  const dur = clamp(1.7 + sc.steps * 0.5 + r() * 1.3, 1.4, 6.5);
+  const dur = clamp(2.1 + sc.steps * 0.62 + r() * 1.5, 1.8, 8);
   const startMin = m.minute;
   m.minute = Math.min(m.minute + dur, end + m.added + 0.01);
   sc.minute = Math.floor(startMin) + 1;
@@ -582,7 +582,7 @@ function penalty(m, sc, t, o) {
 }
 
 /* シュート */
-const XG = { long: 0.125, box: 0.35, close: 0.55, oneone: 0.64, head: 0.38, fk: 0.14, pk: 0.78, rebound: 0.6 };
+const XG = { long: 0.15, box: 0.42, close: 0.64, oneone: 0.72, head: 0.45, fk: 0.16, pk: 0.78, rebound: 0.68 };
 function shoot(m, sc, t, o, p, kind, assist) {
   const r = m.r;
   const bt = (k, x) => sc.beats.push(B(k, x));

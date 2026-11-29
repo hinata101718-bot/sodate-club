@@ -106,6 +106,12 @@ h2:first-child{margin-top:0}
 .score .clock{font-size:12px;font-weight:700;background:rgba(255,255,255,.14);border-radius:6px;padding:1px 8px;font-variant-numeric:tabular-nums}
 .tc{width:14px;height:22px;border-radius:3px;flex:none;box-shadow:0 0 0 1.5px rgba(255,255,255,.5)}
 .poss{display:flex;align-items:center;gap:8px;padding:0 max(12px,env(safe-area-inset-left,0px)) 8px max(12px,env(safe-area-inset-right,0px));font-size:11px;font-variant-numeric:tabular-nums}
+.mom{display:flex;align-items:center;gap:8px;padding:0 max(12px,env(safe-area-inset-left,0px)) 6px max(12px,env(safe-area-inset-right,0px));font-size:11px}
+.mom-l{font-weight:700;opacity:.8}
+.mom-w{min-width:7.5em;text-align:right;font-weight:700}
+.mom-bar{position:relative;flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden}
+.mom-bar .mom-mid{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(255,255,255,.6)}
+.mom-bar .mom-fill{position:absolute;top:0;bottom:0;transition:width .5s ease,left .5s,right .5s}
 .poss .bar{flex:1;height:6px;border-radius:3px;overflow:hidden;display:flex;background:rgba(255,255,255,.2)}
 .poss .bar i{display:block;height:100%}
 
@@ -131,6 +137,24 @@ h2:first-child{margin-top:0}
 .ln.red{font-weight:700;color:var(--warn)}
 .ln.red::after{content:"";display:inline-block;width:10px;height:14px;background:var(--warn);border-radius:2px;margin-left:6px;vertical-align:-1px}
 .period{text-align:center;font-size:13px;font-weight:700;color:var(--muted);padding:6px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
+/* チャンスの演出 */
+#app .main{transition:background-color .4s}
+#app.chance .main{background:#fff1ea}
+#app.chance .ln.hot{font-size:20px;animation:pop .35s ease-out}
+#app.chance .top{box-shadow:0 0 0 3px var(--hot) inset}
+@keyframes pop{from{transform:scale(.96);opacity:.3}to{transform:none;opacity:1}}
+/* ゴールの演出 */
+.goalfx{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:var(--tc);color:var(--ti);animation:gfin .3s ease-out}
+.gf-in{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:0 16px}
+.gf-big{font-family:var(--display);font-size:72px;line-height:1;animation:gfbig .6s cubic-bezier(.2,1.6,.4,1)}
+.gf-who{font-size:30px;font-weight:900;display:flex;align-items:center;gap:12px}
+.gf-no{font-family:var(--display);font-size:40px;border:3px solid currentColor;border-radius:12px;padding:0 10px}
+.gf-team{font-size:16px;font-weight:700;opacity:.85}
+@keyframes gfin{from{opacity:0}to{opacity:1}}
+@keyframes gfbig{from{transform:scale(.3)}to{transform:none}}
+#app.shake{animation:shake .5s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translate(-6px,2px)}40%{transform:translate(6px,-2px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,0)}}
+@media (prefers-reduced-motion:reduce){#app.shake,.gf-big,.goalfx,#app.chance .ln.hot{animation:none}}
 @keyframes in{from{opacity:.2;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.scene{animation:none}}
 
