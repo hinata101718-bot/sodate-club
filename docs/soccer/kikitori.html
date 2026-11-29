@@ -1,0 +1,216 @@
+<title>サッカーゲームの聞き取り</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Dela+Gothic+One&display=swap">
+<style>
+/* Layout: one column, one question at a time; tall tap targets; answered list below like a scorebook */
+:root{
+  --bg:#f3f6f1; --card:#ffffff; --fg:#17221a; --muted:#5d6b60; --line:#d5ded6;
+  --pitch:#1f7a45; --pitch-soft:#e2f1e7; --rec:#b7791f; --rec-soft:#fbf0dc;
+  --display:"Dela Gothic One","Hiragino Sans",sans-serif;
+  --body:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1712; --card:#17221b; --fg:#e7efe8; --muted:#9aab9e; --line:#2a3a2f;
+  --pitch:#4fbf7c; --pitch-soft:#1c3324; --rec:#e3ae5a; --rec-soft:#3a2d17; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1712; --card:#17221b; --fg:#e7efe8; --muted:#9aab9e; --line:#2a3a2f;
+  --pitch:#4fbf7c; --pitch-soft:#1c3324; --rec:#e3ae5a; --rec-soft:#3a2d17; color-scheme:dark}
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--body);font-size:16px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+header{display:flex;flex-direction:column;gap:4px}
+header h1{font-family:var(--display);font-weight:400;font-size:22px;margin:0;letter-spacing:.02em}
+.progress{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pitch);width:0;transition:width .3s}
+.q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 16px;display:flex;flex-direction:column;gap:14px}
+.qno{font-family:var(--display);color:var(--pitch);font-size:15px;letter-spacing:.05em}
+.qtitle{font-size:19px;font-weight:700;margin:0;text-wrap:balance;line-height:1.45}
+.qnote{font-size:14px;color:var(--muted);margin:0}
+.hint{font-size:13px;color:var(--muted)}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;font:inherit;color:inherit;
+  background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:56px}
+.opt:focus-visible{outline:3px solid var(--pitch);outline-offset:2px}
+.opt[aria-pressed="true"]{border-color:var(--pitch);background:var(--pitch-soft)}
+.mark{flex:none;width:22px;height:22px;margin-top:2px;border:2px solid var(--muted);display:grid;place-items:center}
+.single .mark{border-radius:50%}
+.multi .mark{border-radius:6px}
+.opt[aria-pressed="true"] .mark{border-color:var(--pitch);background:var(--pitch)}
+.opt[aria-pressed="true"] .mark::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--card)}
+.multi .opt[aria-pressed="true"] .mark::after{border-radius:2px}
+.otext{display:flex;flex-direction:column;gap:2px;min-width:0}
+.olabel{font-weight:700;font-size:16px}
+.odesc{font-size:14px;color:var(--muted)}
+.rec{display:inline-block;font-size:12px;font-weight:700;color:var(--rec);background:var(--rec-soft);border-radius:999px;padding:0 8px;margin-left:6px;vertical-align:2px}
+label.other{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)}
+textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 12px;min-height:72px;resize:vertical}
+textarea:focus-visible{outline:3px solid var(--pitch);outline-offset:2px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+button.main{font:inherit;font-weight:700;font-size:17px;flex:1;min-height:52px;border:0;border-radius:12px;background:var(--pitch);color:var(--card);cursor:pointer}
+button.main:disabled{opacity:.4;cursor:default}
+button.sub{font:inherit;font-size:15px;min-height:52px;padding:0 16px;border:2px solid var(--line);border-radius:12px;background:transparent;color:var(--fg);cursor:pointer}
+.status{background:var(--pitch-soft);border-radius:14px;padding:18px 16px;display:flex;flex-direction:column;gap:6px}
+.status strong{font-size:17px}
+.status p{margin:0;font-size:15px}
+.err{color:var(--rec);font-size:14px}
+h2{font-size:15px;margin:0;color:var(--muted);font-weight:700}
+.done{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.row .n{font-family:var(--display);color:var(--pitch);font-size:14px;font-variant-numeric:tabular-nums}
+.row .t{font-size:14px;color:var(--muted);min-width:0}
+.row .a{font-size:15px;font-weight:700;color:var(--fg);display:block}
+.row button{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--fg);padding:4px 10px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>サッカーゲームの聞き取り</h1>
+    <div class="progress" id="progress">読みこんでいます</div>
+    <div class="bar"><i id="bar"></i></div>
+  </header>
+  <main id="main">
+    <div class="status"><strong>問いを読みこんでいます</strong><p>少し待ってください。</p></div>
+  </main>
+  <section id="doneSec" hidden>
+    <h2>答えた問い</h2>
+    <div class="done" id="done"></div>
+  </section>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+let db = null, questions = [], answers = {}, editing = null, picked = new Set(), otherText = "", currentId = null, saving = false, loaded = {q:false,a:false};
+
+function qno(q){ return "問" + q.n; }
+function answerText(a){
+  const parts = [...(a.choices || [])];
+  if (a.other) parts.push("その他：" + a.other);
+  return parts.join("、") || "（なし）";
+}
+
+function current(){
+  if (editing) return questions.find(q => q.id === editing) || null;
+  return questions.find(q => !answers[q.id]) || null;
+}
+
+function render(){
+  if (!loaded.q || !loaded.a) return;
+  const total = questions.length, doneCount = questions.filter(q => answers[q.id]).length;
+  $("progress").textContent = total ? `${doneCount} / ${total} 問に答えました` : "問いはまだありません";
+  $("bar").style.width = total ? (doneCount / total * 100) + "%" : "0";
+
+  const q = current();
+  const main = $("main"); main.replaceChildren();
+  if (!q){
+    const s = el("div","status");
+    s.append(el("strong",null, total ? "いまある問いには全部答えました" : "問いはまだありません"));
+    s.append(el("p",null,"チャットで「答えた」と送ってください。つぎの問いをここに出します。"));
+    main.append(s);
+  } else {
+    if (currentId !== q.id){
+      currentId = q.id;
+      const prev = answers[q.id];
+      picked = new Set(prev ? prev.choices || [] : []);
+      otherText = prev ? prev.other || "" : "";
+    }
+    const box = el("div","q " + (q.multi ? "multi" : "single"));
+    box.append(el("div","qno", qno(q) + (q.topic ? "　" + q.topic : "")));
+    box.append(el("p","qtitle", q.title));
+    if (q.note) box.append(el("p","qnote", q.note));
+    box.append(el("div","hint", q.multi ? "いくつでも選べます" : "1つ選んでください"));
+    const opts = el("div","opts");
+    (q.options || []).forEach(o => {
+      const b = el("button","opt"); b.type = "button";
+      b.setAttribute("aria-pressed", picked.has(o.label) ? "true" : "false");
+      b.append(el("span","mark"));
+      const t = el("span","otext");
+      const l = el("span","olabel", o.label);
+      if (o.rec) l.append(el("span","rec","おすすめ"));
+      t.append(l);
+      if (o.desc) t.append(el("span","odesc", o.desc));
+      b.append(t);
+      b.addEventListener("click", () => {
+        if (q.multi){ picked.has(o.label) ? picked.delete(o.label) : picked.add(o.label); }
+        else { picked = picked.has(o.label) ? new Set() : new Set([o.label]); }
+        render();
+      });
+      opts.append(b);
+    });
+    box.append(opts);
+    const lab = el("label","other"); lab.htmlFor = "other";
+    lab.append("その他・ひとこと（書かなくてもかまいません）");
+    const ta = document.createElement("textarea"); ta.id = "other"; ta.value = otherText;
+    ta.addEventListener("input", () => { otherText = ta.value; sub.disabled = saving || (picked.size === 0 && !otherText.trim()); });
+    lab.append(ta); box.append(lab);
+    const act = el("div","actions");
+    if (editing){ const c = el("button","sub","キャンセル"); c.type="button"; c.addEventListener("click",()=>{editing=null;currentId=null;render();}); act.append(c); }
+    const sub = el("button","main", saving ? "記録しています" : (editing ? "答えを直す" : "答える"));
+    sub.type = "button";
+    sub.disabled = saving || (picked.size === 0 && !otherText.trim());
+    sub.addEventListener("click", () => save(q));
+    act.append(sub); box.append(act);
+    const err = el("div","err"); err.id = "err"; box.append(err);
+    main.append(box);
+  }
+
+  const answered = questions.filter(q => answers[q.id]);
+  $("doneSec").hidden = answered.length === 0;
+  const list = $("done"); list.replaceChildren();
+  answered.slice().reverse().forEach(q => {
+    const r = el("div","row");
+    r.append(el("span","n", qno(q)));
+    const t = el("span","t");
+    t.append(el("span","a", answerText(answers[q.id])));
+    t.append(q.topic || q.title);
+    r.append(t);
+    if (!q.locked){
+      const b = el("button",null,"直す"); b.type="button";
+      b.addEventListener("click",()=>{ editing = q.id; currentId = null; render(); window.scrollTo({top:0,behavior:"smooth"}); });
+      r.append(b);
+    } else r.append(el("span"));
+    list.append(r);
+  });
+}
+
+async function save(q){
+  if (!db || saving) return;
+  saving = true; render();
+  const order = (q.options || []).map(o => o.label);
+  const choices = [...picked].sort((a,b) => order.indexOf(a) - order.indexOf(b));
+  try {
+    await db.collection("answers").doc(q.id).set({ n: q.n, choices, other: otherText.trim(), at: new Date().toISOString() });
+    editing = null; currentId = null;
+  } catch (e) {
+    saving = false; render();
+    const err = $("err"); if (err) err.textContent = "記録できませんでした。もう一度押してください。（" + (e && e.code || "error") + "）";
+    return;
+  }
+  saving = false; render();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function showProblem(title, text){
+  const main = $("main"); main.replaceChildren();
+  const s = el("div","status"); s.append(el("strong",null,title)); s.append(el("p",null,text)); main.append(s);
+  $("progress").textContent = "";
+}
+
+(async () => {
+  const timer = setTimeout(() => { if (!loaded.q || !loaded.a) showProblem("読みこめませんでした","claude.ai にログインした状態で開き直してください。"); }, 10000);
+  db = window.claude ? await window.claude.use("db") : null;
+  if (!db){ clearTimeout(timer); showProblem("このページでは答えを記録できません","claude.ai にログインした状態で開いてください。"); return; }
+  db.collection("questions").orderBy("n").onSnapshot(s => {
+    questions = s.docs.map(d => ({ id: d.id, ...d.data() })); loaded.q = true;
+    if (loaded.a) clearTimeout(timer); render();
+  }, () => showProblem("問いを読みこめませんでした","開き直してください。"));
+  db.collection("answers").onSnapshot(s => {
+    answers = {}; s.docs.forEach(d => { answers[d.id] = d.data(); }); loaded.a = true;
+    if (loaded.q) clearTimeout(timer); if (!saving) render();
+  }, () => showProblem("答えを読みこめませんでした","開き直してください。"));
+})();
+</script>
