@@ -128,33 +128,73 @@ function ballPath0(ln, prev) {
 }
 
 /* 1回のタップぶんの行で、図を動かす */
+/* 1タップで選手が動ける距離（図の座標）。急に遠くへ飛ばないように */
+const STEP = { pass: 13, long: 18, thru: 24, cross: 15, dribble: 16, shot: 6, def: 16, other: 10 };
+/* 再開の場面だけは、ボールが別の場所から始まってよい */
+const TELEPORT = new Set(["goalkick", "gkhold", "throw", "corner", "cornerWon", "kickoff", "fk", "pk", "restart", "start", "foul"]);
+const limitMove = (cur, to, mx) => {
+  if (!cur) return to;
+  const dx = to[0] - cur[0], dy = to[1] - cur[1], L = Math.hypot(dx, dy);
+  return L <= mx ? to : [cur[0] + (dx * mx) / L, cur[1] + (dy * mx) / L];
+};
+
 export function show(st, lines, sceneSide) {
-  let pts = [], side = st.side || sceneSide || "H", holder = st.holder || null, last = [st.bx, st.by], focus = null;
-  const snaps = [];
+  let pts = [], side = st.side || sceneSide || "H", holder = st.holder || null, focus = null;
+  let ballNow = st.ballAt || [st.bx, st.by];
+  const plan = {}; // このタップで決まった選手の場所
+  const posOf = (p) => { const k = p.side + p.id; if (plan[k]) return plan[k]; const d = st.dots[k]; return d && d.shown ? [d.x, d.y] : null; };
+  const put = (p, pt, mx) => { if (!p || !pt) return null; const np = mx == null ? pt : limitMove(posOf(p), pt, mx); plan[p.side + p.id] = np; return np; };
   const names = new Set();
   // 図に名前を出すのは、プレーの文に出てきた選手だけ（交代の知らせや解説はのぞく）
   for (const ln of lines) if (ln.cls !== "info" && ln.cls !== "talk") for (const s of ln.segs) if (s && s.p) names.add(s.p.side + s.p.id);
+  let moved = false, reset = false;
   for (const ln of lines) {
-    const bp = ballPath(ln, last);
+    const bp = ballPath(ln, ballNow);
     if (!bp) continue;
-    // 前の場所から線を引かない（ボールは新しい場所から動き出す）
-    for (const q of bp.pts) { const l = pts[pts.length - 1]; if (!l || Math.abs(l[0] - q[0]) > 0.1 || Math.abs(l[1] - q[1]) > 0.1) pts.push(q); }
+    const kind = ln.b.kind;
+    if (kind === "kickoff") reset = true;
+    const mx = STEP[kind] || STEP.other;
+    // 点ごとに、そこにいる選手
+    const who = new Map();
+    for (const [pl, pt] of bp.snaps || []) if (pl && pt) who.set(pt, pl);
+    // シュートは打った選手が始まりの点に残る。ほかはボールを受けた選手が終わりの点へ
+    if (bp.holder && bp.pts.length) { const at = bp.focus ? bp.pts[0] : bp.pts[bp.pts.length - 1]; if (!who.has(at)) who.set(at, bp.holder); }
+    const np = bp.pts.map((pt, i) => {
+      const pl = who.get(pt);
+      // 線の始まりは、いまボールがある場所（再開のときだけ別の場所から）
+      if (i === 0) {
+        const start = TELEPORT.has(kind) || bp.still ? pt : ballNow;
+        if (pl) put(pl, start, null);
+        return start;
+      }
+      return pl ? put(pl, pt, mx) : pt;
+    });
+    // 線の上にいない選手（競り合った相手など）
+    for (const [pl, pt] of bp.snaps || []) if (pl && !bp.pts.includes(pt)) put(pl, pt, roleOf(pl) === "GK" ? 24 : STEP.def);
+    if (bp.def) {
+      // 抜かれた守りの選手は、抜かれた場所に残る。止めた選手はボールのそば
+      const beaten = kind === "dribble" && ln.b.ok;
+      const e = beaten ? np[0] : np[np.length - 1];
+      const up = bp.def.side === "H" ? 1 : -1;
+      put(bp.def, [e[0] + 3.2, e[1] + up * (beaten ? 2 : 5)], 20);
+    }
+    for (const q of np) { const l = pts[pts.length - 1]; if (!l || Math.abs(l[0] - q[0]) > 0.1 || Math.abs(l[1] - q[1]) > 0.1) pts.push(q); }
     side = bp.side;
     holder = bp.holder || null;
-    focus = bp.focus || null;
-    st.def = bp.def || null;
-    if (bp.snaps) snaps.push(...bp.snaps);
-    last = bp.pts[bp.pts.length - 1];
+    focus = bp.focus ? (who.get(bp.focus) ? plan[who.get(bp.focus).side + who.get(bp.focus).id] : np[0]) : null;
+    ballNow = np[np.length - 1];
+    moved = moved || !bp.still || np.length > 1;
   }
   // 結果だけの文（セーブ・外れなど）は、選手を前の場所のまま動かさない
-  if (!pts.length) { layout(st, { side, pts: [last], holder, names: [...names], focus: st.focus || last, still: true, def: null }); return; }
+  if (!pts.length) { layout(st, { side, pts: [ballNow], names: [...names], focus: st.focus || ballNow, still: true, plan }); return; }
   st.side = side; st.holder = holder;
+  st.ballAt = ballNow;
   st.focus = focus || pts[pts.length - 1];
-  layout(st, { side, pts, holder, names: [...names], focus: st.focus, def: st.def, snaps });
+  layout(st, { side, pts, names: [...names], focus: st.focus, plan, reset });
 }
 
 /* 選手を置く。ボールを持つチームは前へ、守るチームは下がってボールの側へ寄る */
-function layout(st, { side, pts, holder, names, keep, focus, still, def, snaps }) {
+function layout(st, { side, pts, names, keep, focus, still, plan, reset }) {
   const end = focus || pts[pts.length - 1];
   const target = {};
   for (const s of ["H", "A"]) {
@@ -174,13 +214,11 @@ function layout(st, { side, pts, holder, names, keep, focus, still, def, snaps }
       target[s + p.id] = toScreen(s, d, x);
     }
   }
-  // ボールを持つ選手はボールの場所へ
-  const hp = focus && focus !== pts[pts.length - 1] ? focus : pts[pts.length - 1];
-  for (const [pl, pt] of snaps || []) if (pl && pt && target[pl.side + pl.id]) target[pl.side + pl.id] = [pt[0], pt[1]];
-  if (holder && target[holder.side + holder.id]) target[holder.side + holder.id] = [hp[0], hp[1]];
-  const fixed = new Set([...(snaps || []).map(([pl]) => pl && pl.side + pl.id), holder && holder.side + holder.id].filter(Boolean));
-  // 守りの選手は、ボールを持つ選手のゴール側に寄せる
-  if (def && target[def.side + def.id]) { const up = def.side === "H" ? 1 : -1; target[def.side + def.id] = [hp[0] + 3.2, hp[1] + up * 5]; }
+  // ほかの選手も、1タップで動ける距離までにする（キックオフのときは並びなおす）
+  if (!keep && !reset) for (const k in target) { const d = st.dots[k]; if (d && d.shown) target[k] = limitMove([d.x, d.y], target[k], STEP.other); }
+  // このタップで場所が決まった選手（ボールを持つ人・出した人・競った人）
+  for (const k in plan || {}) if (target[k]) target[k] = [plan[k][0], plan[k][1]];
+  const fixed = new Set(Object.keys(plan || {}));
   // 同じ場所に重ならないよう、少しずらす
   const keys = Object.keys(target);
   for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) {
@@ -213,11 +251,12 @@ function layout(st, { side, pts, holder, names, keep, focus, still, def, snaps }
     for (const key in st.dots) {
       const dt = st.dots[key];
       const to = target[key];
-      if (!to) { dt.g.setAttribute("opacity", 0); continue; }
+      if (!to) { dt.g.setAttribute("opacity", 0); dt.shown = false; continue; }
       const f = from[key];
       dt.x = f[0] + (to[0] - f[0]) * e; dt.y = f[1] + (to[1] - f[1]) * e;
       dt.g.setAttribute("transform", `translate(${dt.x.toFixed(2)},${dt.y.toFixed(2)})`);
       dt.g.setAttribute("opacity", 1);
+      dt.shown = true;
       dt.lab.setAttribute("opacity", show.has(key) ? 1 : 0);
     }
     // ボールは通り道にそって動く
