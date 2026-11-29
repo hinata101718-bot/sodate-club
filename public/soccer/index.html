@@ -226,7 +226,19 @@ select{border:1.5px solid var(--line);border-radius:10px;padding:10px;background
 <div id="sheet" hidden></div>
 <script type="module" src="js/app.js"></script>
 <script>
-if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+/* 新しい版を確実に取りに行く。開き直したときに確かめ、試合中でなければ新しい版に切りかえる */
+if ("serviceWorker" in navigator) window.addEventListener("load", () => {
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+  }).catch(() => {});
+  let reloaded = false;
+  const hadOld = !!navigator.serviceWorker.controller; // はじめて開いたときは切りかえない
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (reloaded || !hadOld) return;
+    const inMatch = window.__soccer && window.__soccer.M && !window.__soccer.M.m.done;
+    if (!inMatch) { reloaded = true; location.reload(); }
+  });
+});
 </script>
 </body>
 </html>

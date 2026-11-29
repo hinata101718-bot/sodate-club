@@ -393,12 +393,12 @@ function chunks(lines) {
     else if (ln.cls === "goal") { if (cur.length) open(); cur.push(ln); goalMode = true; }
     else if (ln.cls === "hot") { if (cur.length) open(); cur.push(ln); count = 99; }
     else if (ln.cls === "warm") { if (count >= 1) open(); cur.push(ln); count = 1; }
+    else if (ln.cls === "info") { if (cur.length) open(); cur.push(ln); count = 2; } // 交代などは1回ぶん
     else { if (count >= 2) open(); cur.push(ln); count++; }
     if (ln.brk) { cur = null; goalMode = false; }
   }
   const res = out.filter((c) => c.length);
-  // チャンスのない静かな攻め（4行まで）は、1回で出す
-  if (!lines.some((ln) => ln.cls === "hot" || ln.cls === "goal" || ln.brk) && lines.filter((ln) => !ATTACH.has(ln.cls)).length <= 4) return [lines];
+  // 1回のタップは、2行まで（解説と点の表示は数えない）
   return res;
 }
 /* 区切りの続きを出す */

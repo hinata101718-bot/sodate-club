@@ -144,7 +144,7 @@ function layout(st, { side, pts, holder, names, keep, focus, still }) {
   for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) {
     const a = target[keys[i]], b = target[keys[j]];
     const dx = b[0] - a[0], dy = b[1] - a[1], dd = Math.hypot(dx, dy);
-    if (dd < 4.2) { const k = (4.2 - dd) / 2 / (dd || 1); b[0] += (dx || 1) * k; b[1] += dy * k; a[0] -= (dx || 1) * k; a[1] -= dy * k; }
+    if (dd < 5.6) { const k = (5.6 - dd) / 2 / (dd || 1); b[0] += (dx || 1) * k; b[1] += dy * k; a[0] -= (dx || 1) * k; a[1] -= dy * k; }
   }
   // 名前を出す選手
   const show = new Set(names || []);
