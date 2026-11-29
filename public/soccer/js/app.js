@@ -288,21 +288,24 @@ function kickoff() {
   const home = { name: my.name, short: my.short, town: my.town, color: my.color, ai: false, players: P.mine, lineup: { xi: P.xi, bench: P.bench, formation: P.formation, tactic: P.tactic, kick: { ...P.kick } } };
   const away = { name: o.name, short: o.short, town: o.town, color: awayColor(o), ai: true, players: P.theirs, lineup: { ...ok, formation: o.formation, tactic: o.tactic, kick: S.autoKickers(P.theirs, ok.xi) } };
   const m = S.createMatch(home, away, P.seed ^ 0x9e3779b9);
-  M = { m, colors: { H: my.color, A: away.color }, scenes: [] };
+  M = { m, colors: { H: my.color, A: away.color }, queue: [], hold: null };
   renderMatch();
   step();
 }
 function teamColor(side) { return M.colors[side]; }
+/* 場面の途中では、ゴールの文が出るまで点と時計を前のままにする */
+function nowBoard() { const m = M.m; return { score: [m.t.H.score, m.t.A.score], pk: [m.t.H.pk, m.t.A.pk], clock: m.period === 5 ? "PK戦" : S.clockText(m), poss: S.possession(m) }; }
 function scoreboard() {
   const m = M.m;
   clear($top);
   const H = m.t.H, A = m.t.A;
-  const [ph, pa] = S.possession(m);
-  const sc = m.period === 5 ? `${H.score}-${A.score}` : `${H.score}-${A.score}`;
+  const v = M.hold || nowBoard();
+  const [ph, pa] = v.poss;
+  const sc = `${v.score[0]}-${v.score[1]}`;
   $top.append(
     el("div", { class: "score" },
       el("div", { class: "tm" }, el("i", { class: "tc", style: `background:${D.colorOf(teamColor("H")).main}` }), el("span", { text: H.short })),
-      el("div", { class: "mid" }, el("div", { class: "sc", text: sc }), el("div", { class: "clock", text: m.period === 5 ? `PK ${H.pk}-${A.pk}` : S.clockText(m) })),
+      el("div", { class: "mid" }, el("div", { class: "sc", text: sc }), el("div", { class: "clock", text: m.period === 5 ? `PK ${v.pk[0]}-${v.pk[1]}` : v.clock })),
       el("div", { class: "tm a" }, el("span", { text: A.short }), el("i", { class: "tc", style: `background:${D.colorOf(teamColor("A")).main}` }))),
     el("div", { class: "poss" }, el("span", { text: `${ph}%` }), el("div", { class: "bar", "aria-label": `ボールを持った割合 ${ph}% 対 ${pa}%` }, el("i", { style: `width:${ph}%;background:${D.colorOf(teamColor("H")).main}` }), el("i", { style: `width:${pa}%;background:${D.colorOf(teamColor("A")).main}` })), el("span", { text: `${pa}%` })),
   );
@@ -317,6 +320,7 @@ function renderMatch() {
 function matchFooter() {
   const m = M.m;
   if (m.done) { footer(btn("結果を見る", () => { click(); renderResult(); })); return; }
+  if (M.queue.length) { footer(btn("采配", null, "btn sub small", { disabled: true }), btn("次へ", () => step(), "btn", { id: "next" })); return; }
   footer(btn("采配", () => { click(); openSheet("sub"); }, "btn sub small"), btn(m.phase === "pk" ? "次のキッカー" : "次へ", () => step(), "btn", { id: "next" }));
 }
 function segsToNodes(segs) { return segs.map((s) => (typeof s === "string" ? s : pn(s.p, teamColor(s.p.side)))); }
@@ -326,18 +330,46 @@ function addScene(side, lines, label) {
   box.append(el("i", { class: "band" }));
   const body = el("div", { class: "body" });
   if (label) body.append(el("div", { class: "who" }, el("span", { text: label })));
-  for (const ln of lines) body.append(el("p", { class: "ln " + ln.cls }, segsToNodes(ln.segs), (ln.tags || []).map((t) => el("span", { class: "tag", text: `【${t}】` }))));
   box.append(body);
   M.feed.append(box);
-  requestAnimationFrame(() => box.scrollIntoView({ block: "start", behavior: "smooth" }));
+  M.body = body;
+  addLines(lines, true);
+}
+function addLines(lines, first) {
+  const nodes = lines.map((ln) => el("p", { class: "ln " + ln.cls }, segsToNodes(ln.segs), (ln.tags || []).map((t) => el("span", { class: "tag", text: `【${t}】` }))));
+  for (const n of nodes) M.body.append(n);
+  const target = first ? M.body.parentNode : nodes[0];
+  if (target) requestAnimationFrame(() => target.scrollIntoView({ block: first ? "start" : "nearest", behavior: "smooth" }));
+}
+/* 止めるところ（brk）で区切る */
+function chunks(lines) {
+  const out = [[]];
+  lines.forEach((ln, i) => { out[out.length - 1].push(ln); if (ln.brk && i < lines.length - 1) out.push([]); });
+  return out;
+}
+/* 区切りの続きを出す */
+function reveal() {
+  const part = M.queue.shift();
+  addLines(part, false);
+  if (part.some((ln) => ln.cls === "goal")) cheer(); else click();
+  if (part.some((ln) => ln.cls === "score") && M.hold) M.hold.score = nowBoard().score;
+  if (!M.queue.length) M.hold = null;
+  finishStep();
+}
+function finishStep() {
+  const m = M.m;
+  scoreboard();
+  matchFooter();
+  if (!M.queue.length && m.need) openSheet("sub");
 }
 function step() {
   const m = M.m;
+  if (M.queue.length) { reveal(); return; }
   if (m.need) { openSheet("sub"); return; }
+  const before = nowBoard();
   const sc = S.nextScene(m);
   if (!sc) { if (m.need) openSheet("sub"); matchFooter(); return; }
   const lines = T.sceneLines(m, sc);
-  const hasGoal = sc.beats.some((b) => b.kind === "goal");
   if (sc.kind === "period") {
     const b = sc.beats[0];
     if (b.kind === "periodStart") whistle(1);
@@ -345,14 +377,17 @@ function step() {
     else whistle(2);
     addScene(null, lines, b.kind === "periodStart" ? ["", "前半", "後半", "延長前半", "延長後半"][b.period] : "");
   } else {
-    addScene(sc.side, lines, sc.kind === "pk" ? "PK戦" : "");
-    if (hasGoal) cheer(); else click();
-    if (sc.beats.some((b) => b.kind === "fullTime" || b.kind === "pkEnd")) whistle(3);
+    const parts = sc.kind === "play" ? chunks(lines) : [lines];
+    const firstPart = parts.shift();
+    M.queue = parts;
+    // 区切りが残っているあいだは、点と時計を前のままにする（時計だけは少し進める）
+    M.hold = parts.length ? { ...before, clock: S.clockText(m) } : null;
+    if (M.hold && !firstPart.some((ln) => ln.cls === "score")) M.hold.score = before.score;
+    addScene(sc.side, firstPart, sc.kind === "pk" ? "PK戦" : "");
+    if (firstPart.some((ln) => ln.cls === "goal")) cheer(); else click();
   }
   if (sc.beats.some((b) => b.kind === "pkEnd")) whistle(3);
-  scoreboard();
-  matchFooter();
-  if (m.need) openSheet("sub");
+  finishStep();
 }
 
 /* 指示（交代・作戦・並び方・キッカー。問15） */

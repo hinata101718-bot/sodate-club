@@ -272,7 +272,7 @@ export function nextScene(m) {
   const evBefore = m.events.length;
   const sc = playPossession(m);
   // 時間を進める
-  const dur = clamp(1.4 + sc.steps * 0.45 + r() * 1.2, 1.2, 6);
+  const dur = clamp(1.7 + sc.steps * 0.5 + r() * 1.3, 1.4, 6.5);
   const startMin = m.minute;
   m.minute = Math.min(m.minute + dur, end + m.added + 0.01);
   sc.minute = Math.floor(startMin) + 1;
@@ -527,9 +527,11 @@ function foul(m, sc, t, o, p, d, z) {
   if (has(p, "draw") && r() < 0.6) sc.beats.push(B("special", { p, key: "draw" }));
   // カード
   let yp = 0.24 + (z >= 3 ? 0.05 : 0) - (has(d, "fair") ? 0.1 : 0);
-  if (r() < 0.012 && !has(d, "fair")) giveCard(m, sc, o, d, "red");
-  else if (r() < yp) giveCard(m, sc, o, d, "yellow");
-  if (has(d, "fair") && r() < 0.15) sc.beats.push(B("special", { p: d, key: "fair" }));
+  let carded = false;
+  if (r() < 0.012 && !has(d, "fair")) { giveCard(m, sc, o, d, "red"); carded = true; }
+  else if (r() < yp) { giveCard(m, sc, o, d, "yellow"); carded = true; }
+  // カードが出なかったときだけ「フェアプレー」の札（ファウルの文につく）
+  if (!carded && has(d, "fair") && r() < 0.3) { const fb = sc.beats.findIndex((x) => x.kind === "foul" && x.d === d); sc.beats.splice(fb + 1, 0, B("special", { p: d, key: "fair" })); }
   maybeInjury(m, sc, t, p, 0.025);
   if (box) {
     // VAR
@@ -580,7 +582,7 @@ function penalty(m, sc, t, o) {
 }
 
 /* シュート */
-const XG = { long: 0.11, box: 0.31, close: 0.5, oneone: 0.6, head: 0.34, fk: 0.13, pk: 0.78, rebound: 0.56 };
+const XG = { long: 0.125, box: 0.35, close: 0.55, oneone: 0.64, head: 0.38, fk: 0.14, pk: 0.78, rebound: 0.6 };
 function shoot(m, sc, t, o, p, kind, assist) {
   const r = m.r;
   const bt = (k, x) => sc.beats.push(B(k, x));
