@@ -410,9 +410,35 @@ function chunks(lines) {
   }
   return out;
 }
+/* ふだんのパス回し（自陣・中盤の静かな動き）は自動で進める（問68） */
+const AUTO_KINDS = new Set(["pass", "long", "dribble", "throw", "goalkick", "gkhold", "restart", "start", "kickoff", "win"]);
+function isAuto(part) {
+  if (!part || !part.length) return false;
+  return part.every((ln) => ln.cls === "talk" || ln.cls === "score" ? ln.cls === "talk" : (ln.cls === "play" || ln.cls === "warm") && ln.b && AUTO_KINDS.has(ln.b.kind) && !ln.brk && (ln.b.z2 ?? ln.b.z ?? 0) <= 2 && !(ln.tags && ln.tags.length));
+}
+let autoTimer = null;
+function stopAuto() { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } }
+function scheduleAuto(part) {
+  stopAuto();
+  if (!M || M.m.done || M.m.need || !isAuto(part) || !$sheet.hidden) return;
+  const wait = part.some((ln) => ln.cls === "talk") ? 1700 : 850;
+  autoTimer = setTimeout(() => { autoTimer = null; if (M && $sheet.hidden && !M.m.need) step(true); }, wait);
+}
 /* 区切りの続きを出す */
 function reveal() {
   const part = M.queue.shift();
+  M.lastPart = part;
+  if (M.pendingScene) {
+    // 待っていた新しい場面を、ここで出す
+    const ps = M.pendingScene; M.pendingScene = null;
+    if (ps.period) { const b = ps.period; if (b.kind === "periodStart") whistle(1); else if (b.kind === "fullTime" || b.toPk) whistle(3); else whistle(2); }
+    addScene(ps.side, part, ps.label);
+    if (ps.pkEnd) whistle(3);
+    if (!ps.period) effects(part);
+    if (!M.queue.length) { M.hold = null; if (M.momNext) { M.mom = M.momNext; M.momNext = null; } }
+    finishStep();
+    return;
+  }
   addLines(part, false);
   effects(part);
   if (part.some((ln) => ln.cls === "score") && M.hold) M.hold.score = nowBoard().score;
@@ -462,10 +488,16 @@ function finishStep() {
   const m = M.m;
   scoreboard();
   matchFooter();
-  if (!M.queue.length && m.need) openSheet("sub");
+  if (!M.queue.length && m.need) { stopAuto(); openSheet("sub"); return; }
+  // 静かな動きなら、次も自動で（次の区切りが静かでなくても、そこで止まる）
+  scheduleAuto(M.lastPart);
 }
-function step() {
+function step(auto) {
   const m = M.m;
+  stopAuto();
+  // 自動で進んでいるとき、次がチャンスなどの静かでない動きなら、ここで止まって待つ
+  if (auto && M.queue.length && !isAuto(M.queue[0])) { M.waitTap = true; return; }
+  M.waitTap = false;
   if (M.log) M.log.hidden = true;
   if (M.queue.length) { reveal(); return; }
   if (m.need) { openSheet("sub"); return; }
@@ -473,6 +505,18 @@ function step() {
   const sc = S.nextScene(m);
   if (!sc) { if (m.need) openSheet("sub"); matchFooter(); return; }
   const lines = T.sceneLines(m, sc);
+  // 自動で進んでいて、次の場面の最初が静かでないなら、出さずに待つ（次のタップで出す）
+  if (auto && (sc.kind !== "play" || !isAuto(chunks(lines)[0]))) {
+    const parts = sc.kind === "play" ? chunks(lines) : [lines];
+    const b0 = sc.beats[0];
+    M.queue = parts;
+    M.pendingScene = { side: sc.kind === "period" ? null : sc.side, label: sc.kind === "period" && b0.kind === "periodStart" ? ["", "前半", "後半", "延長前半", "延長後半"][b0.period] : sc.kind === "pk" ? "PK戦" : "", period: sc.kind === "period" ? b0 : null, pkEnd: sc.beats.some((x) => x.kind === "pkEnd") };
+    M.hold = { ...before, clock: S.clockText(m) };
+    if (sc.kind === "play") M.momNext = momentum(sc);
+    M.waitTap = true;
+    matchFooter();
+    return;
+  }
   if (sc.kind === "period") {
     const b = sc.beats[0];
     if (b.kind === "periodStart") whistle(1);
@@ -486,6 +530,7 @@ function step() {
     // 区切りが残っているあいだは、点と時計を前のままにする（時計だけは少し進める）
     M.hold = parts.length ? { ...before, clock: S.clockText(m) } : null;
     if (M.hold && !firstPart.some((ln) => ln.cls === "score")) M.hold.score = before.score;
+    M.lastPart = firstPart;
     addScene(sc.side, firstPart, sc.kind === "pk" ? "PK戦" : "");
     if (sc.kind === "play") M.momNext = momentum(sc);
     effects(firstPart);
@@ -496,6 +541,7 @@ function step() {
 
 /* 指示（交代・作戦・並び方・キッカー。問15） */
 function openSheet(tab) {
+  stopAuto();
   const m = M.m;
   const t = m.t.H;
   $sheet.hidden = false;

@@ -354,8 +354,7 @@ function quietLine(m, sc) {
 
 export function sceneLines(m, sc) {
   m.introduced = m.introduced || {};
-  const q = quietLine(m, sc);
-  if (q) { if (sc.talk) { const c = commentary(m, sc); if (c) q.push(c); } return q; }
+  // （何も起きなかった攻めも、まとめずに1つずつ書く。ふだんのパス回しは画面が自動で進める）
   const lines = [];
   const short = (side) => (side ? m.t[side].short : "");
   const other = (s) => (s === "H" ? "A" : "H");
@@ -397,9 +396,9 @@ export function sceneLines(m, sc) {
     // つなぎのパスをまとめる（問54）
     // 決め手の前までのつなぎ（パスと、エリアに入らないドリブル）は1文にまとめる
     const joinable = (x) => x && ((x.kind === "pass" && !x.fail && !x.out && x.k !== "square") || (x.kind === "dribble" && x.ok && !x.box && x.z2 !== 4) || (x.kind === "long" && x.ok));
-    if (joinable(b) && (b.kind !== "dribble" || joinable(beats[i + 1]))) {
-      let j = i;
-      while (j < beats.length && joinable(beats[j])) j++;
+    if (b.kind === "pass" && !b.fail && !b.out && b.k !== "square" && (b.z2 ?? 0) <= 2) {
+      // 図を優先：1つのパスに1文（いくつもの動きを1文にまとめない）
+      const j = i + 1;
       const run = beats.slice(i, j);
       const first = run[0], last = run[run.length - 1];
       curBeat = last; curRun = run;
