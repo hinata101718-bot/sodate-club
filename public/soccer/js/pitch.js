@@ -176,225 +176,29 @@ function spotFromGoal(dist, lat) {
   return [100 - along / 1.05, 50 + l / 0.68];
 }
 
-/* ===================== 1タップぶんを図にする ===================== */
-const ZD2 = [10, 30, 50, 68, 84];
+/* ===================== 1タップぶんを図にする =====================
+   試合の仕組み（engine.js）が、出来事ごとに全員の場所（snap）とボールの通り道（path）を残している。
+   図はそれをそのまま見せるだけ。 */
 export function show(st, lines) {
-  // 途中から入った選手は、下がった選手の場所から始める
-  for (const s2 of ["H", "A"]) for (const p of onP(st.m.t[s2])) if (!st.T[key(p)]) {
-    const gone = st.m.t[s2].players.find((x) => !x.onPitch && x.slot === p.slot && st.T[key(x)]);
-    st.T[key(p)] = gone ? [...st.T[key(gone)]] : toScreen(s2, 30, 50);
-  }
   const names = new Set();
   for (const ln of lines) if (ln.cls !== "info" && ln.cls !== "talk") for (const s of ln.segs) if (s && s.p) names.add(key(s.p));
-  let pts = [];
-  const fixed = new Set();
-  let changed = false;
+  let pts = [], last = null;
   for (const ln of lines) {
-    const b = ln.b;
-    if (!b) continue;
-    const r = step(st, ln, b, fixed);
-    if (!r) continue;
-    changed = true;
-    for (const q of r) { const l = pts[pts.length - 1]; if (!l || Math.hypot(l[0] - q[0], l[1] - q[1]) > 0.3) pts.push(q); }
+    const bs = ln.run ? ln.run : ln.b ? [ln.b] : [];
+    for (const b of bs) {
+      if (!b || !b.snap) continue;
+      for (const q of b.path || []) { const l = pts[pts.length - 1]; if (!l || Math.hypot(l[0] - q[0], l[1] - q[1]) > 0.3) pts.push(q); }
+      last = b.snap;
+    }
   }
-  if (!pts.length) pts = [st.ballAt];
-  st.ballAt = pts[pts.length - 1];
-  separate(st, fixed);
-  animate(st, pts, [...names], !changed && false);
+  if (!last) { animate(st, [st.ballAt], [...names], false); return; }
+  st.T = {};
+  for (const k in last.pos) st.T[k] = [...last.pos[k]];
+  if (!pts.length) pts = [last.ball];
+  st.ballAt = last.ball;
+  separate(st, new Set());
+  animate(st, pts, [...names], false);
 }
-
-/* 1つの出来事で、形とボールの通り道を決める。通り道（図の座標）を返す */
-function step(st, ln, b, fixed) {
-  const m = st.m;
-  const k = b.kind;
-  const s = b.p ? b.p.side : b.d ? other(b.d.side) : st.att || "H";
-  const start = st.ballAt;
-  const sd = tp(s, start); // 攻める側から見たいまのボールの位置
-  // 図にいない選手（直前に交代した選手など）は、そのポジションの目安の場所
-  const posOf = (p) => st.T[key(p)] || (st.T[key(p)] = toScreen(p.side, 50, laneX(p)));
-  const fix = (p, pt) => { if (p && pt) { st.T[key(p)] = pt; fixed.add(key(p)); } };
-  // 形を作りなおすときも、1タップで走れる距離（約18）までしか動かさない
-  const setShape = (bd, bx) => {
-    const r = shapes(st, s, bd, bx);
-    for (const k2 in r.T) { const d = st.dots[k2]; if (d && d.shown) r.T[k2] = capMove([d.x, d.y], r.T[k2], 18); }
-    st.T = r.T; st.att = s; fixed.clear(); return r;
-  };
-  // パスを奪う選手は、パスの線の上で、いまの場所からいちばん近い点で奪う
-  const cutPoint = (p, a, c) => {
-    const d = st.dots[key(p)]; const me = d && d.shown ? [d.x, d.y] : st.T[key(p)] || c;
-    const vx = c[0] - a[0], vy = c[1] - a[1], L2 = vx * vx + vy * vy || 1;
-    const t = clamp(((me[0] - a[0]) * vx + (me[1] - a[1]) * vy) / L2, 0.25, 0.9);
-    return [a[0] + vx * t, a[1] + vy * t];
-  };
-  const lerp = (a, c, t) => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
-  switch (k) {
-    case "kickoff": { st.T = kickoffShape(st, s); fixed.clear(); st.att = s; const c = [50, 52]; if (b.p) fix(b.p, c); return [c]; }
-    case "goalkick": case "gkhold": {
-      setShape(8, 50);
-      const gk = b.p; const at = toScreen(s, 5, 50); fix(gk, at);
-      // センターバックは左右に開いて受ける
-      onP(m.t[s]).filter((p) => roleOf(p) === "CB").forEach((p, i) => fix(p, toScreen(s, 12, i ? 72 : 28)));
-      return [at];
-    }
-    case "throw": {
-      const lx = laneX(b.p) < 50 ? 1 : 99, d = ZD2[b.z ?? 2];
-      setShape(d, lx); const at = toScreen(s, d, lx); fix(b.p, at); return [at];
-    }
-    case "foul": {
-      // 直接フリーキックになるファウルは、その場所で起きたことにする（倒れた選手はそこまで運んでいた）
-      let at = start;
-      if (ln.spot) { const [d, x] = spotFromGoal(ln.spot.dist, ln.spot.lat); at = toScreen(s, d, x); setShape(d, x); }
-      fix(b.p, at); if (b.d) fix(b.d, [at[0] + 2.5, at[1] + (b.d.side === "H" ? 2.5 : -2.5)]);
-      return at === start ? [start] : [start, at];
-    }
-    case "restart": case "start": case "fk": {
-      if (k === "fk" && b.direct) {
-        // 直接フリーキック：文の距離・向きの場所にボールを置き、壁を作る
-        const sp = ln.spot || { dist: 22, lat: 0 };
-        const [d, x] = spotFromGoal(sp.dist, sp.lat);
-        const at = toScreen(s, d, x);
-        setShape(d, x);
-        boxShape(st, st.T, s, "", false);
-        const wall = onP(m.t[other(s)]).filter((p) => roleOf(p) !== "GK").slice(0, 4);
-        const toward = [100, 50];
-        const dist = Math.hypot(toward[0] - d, toward[1] - x) || 1;
-        wall.forEach((p, i) => fix(p, toScreen(s, d + ((toward[0] - d) / dist) * 8.7, x + ((toward[1] - x) / dist) * 8.7 + (i - 1.5) * 2.6)));
-        fix(b.p, at);
-        st.ballAt = at;
-        return [at];
-      }
-      return [start];
-    }
-    case "cornerWon": return null;
-    case "corner": {
-      const side = start[0] < 50 ? 0 : 1;
-      const flag = toScreen(s, 99.5, (s === "H" ? side === 0 : side === 1) ? 1 : 99);
-      boxShape(st, st.T, s, "", true); st.att = s;
-      fix(b.p, flag);
-      return [flag];
-    }
-    case "pass": {
-      if (ln.run) {
-        const last = ln.run[ln.run.length - 1];
-        const r = setShape(ZD2[last.z2], laneX(last.q));
-        fix(ln.run[0].p, start);
-        const path = [start];
-        for (const x of ln.run) { const q = posOf(x.q); path.push(q); fixed.add(key(x.q)); }
-        press(st, st.T, other(s), path[path.length - 1], fixed);
-        return path;
-      }
-      const r = setShape(b.k === "square" ? 90 : ZD2[b.z2], laneX(b.q));
-      fix(b.p, start);
-      let end = posOf(b.q);
-      if (b.k === "square") { end = toScreen(s, 90, 50 + (laneX(b.q) - 50) * 0.3); fix(b.q, end); }
-      if (b.fail && b.d) { const cut = cutPoint(b.d, start, end); fix(b.d, cut); fixed.add(key(b.q)); return [start, cut]; }
-      if (b.out) { const o = toScreen(s, tp(s, end)[0] + 4, laneX(b.q) < 50 ? 0 : 100); return [start, o]; }
-      fixed.add(key(b.q));
-      press(st, st.T, other(s), end, fixed);
-      return [start, end];
-    }
-    case "long": {
-      setShape(ZD2[b.z2], laneX(b.q));
-      fix(b.p, start);
-      const end = posOf(b.q);
-      fixed.add(key(b.q));
-      if (b.d) fix(b.d, [end[0] + 2.5, end[1] + (b.d.side === "H" ? 2.5 : -2.5)]);
-      return [start, end];
-    }
-    case "thru": {
-      // スルーパス：受け手は相手の最終ラインの裏へ。抜かれた守りの選手は後ろから追う
-      const r = setShape(Math.min(sd[0] + 8, 70), laneX(b.q));
-      fix(b.p, start);
-      const behind = Math.min(r.oppLine + (b.offside ? 3 : 9), 91);
-      const qx = clamp(laneX(b.q), 32, 68);
-      const end = toScreen(s, behind, qx);
-      if (b.ok || b.offside) {
-        fix(b.q, end);
-        const chasers = onP(m.t[other(s)]).filter((p) => ["CB", "SB"].includes(roleOf(p)))
-          .sort((a, c) => Math.abs(tp(s, st.T[key(a)])[1] - qx) - Math.abs(tp(s, st.T[key(c)])[1] - qx)).slice(0, 2);
-        chasers.forEach((p, i) => fix(p, toScreen(s, behind - 5 - i * 2, qx + (i ? 6 : -5))));
-        const gk = onP(m.t[other(s)]).find((p) => roleOf(p) === "GK");
-        if (gk && b.ok) fix(gk, toScreen(s, 93, 50 + (qx - 50) * 0.4));
-        return [start, end];
-      }
-      const cut = b.d ? cutPoint(b.d, start, end) : lerp(start, end, 0.6); if (b.d) fix(b.d, cut); return [start, cut];
-    }
-    case "dribble": {
-      const [d, x] = sd;
-      const nd = b.ok ? Math.min(d + (b.box ? 10 : 12), 90) : d;
-      const nx = b.box ? clamp(x, 30, 70) : x;
-      if (b.ok) {
-        setShape(nd, nx);
-        const end = toScreen(s, nd, nx); fix(b.p, end);
-        if (b.d) fix(b.d, toScreen(s, d - 1, x + (x < 50 ? 4 : -4))); // 抜かれた選手は置いていかれる
-        return [start, end];
-      }
-      fix(b.p, start);
-      if (b.d) fix(b.d, toScreen(s, d + 1.5, x + 2));
-      return [start];
-    }
-    case "cross": {
-      const left = start[0] < 50 === (s === "H");
-      const by = toScreen(s, b.set ? 99.5 : 94, left ? 5 : 95);
-      if (!b.set) { boxShape(st, st.T, s, left ? "左" : "右", false); capAll(st, fixed, 24); }
-      st.att = s;
-      if (b.blocked) { fix(b.p, start); if (b.d) fix(b.d, lerp(start, toScreen(s, 92, 50), 0.15)); return [start]; }
-      if (!b.set) fix(b.p, by);
-      const end = b.q ? posOf(b.q) : toScreen(s, 92, 50);
-      if (b.q) fixed.add(key(b.q));
-      return b.set ? [start, end] : [start, by, end];
-    }
-    case "shot": {
-      const box = ["box", "close", "head", "rebound"].includes(b.k);
-      if (box && !fixed.size) { boxShape(st, st.T, s, "", false); capAll(st, fixed, 20); }
-      if (b.k === "pk") {
-        // PK：キッカー以外はエリアの外
-        st.T = {}; const pos = shapes(st, s, 70, 50).T; st.T = pos;
-        for (const p of [...onP(m.t.H), ...onP(m.t.A)]) { if (roleOf(p) === "GK") continue; const [d, x] = tp(s, st.T[key(p)]); st.T[key(p)] = toScreen(s, Math.min(d, 78), x); }
-        const gk = onP(m.t[other(s)]).find((p) => roleOf(p) === "GK"); if (gk) fix(gk, toScreen(s, 99.5, 50));
-        const spot = toScreen(s, 89, 50); fix(b.p, spot); st.ballAt = spot;
-        return [spot, toScreen(s, 100, 50)];
-      }
-      // 文の距離から打つ。横の位置は、いまのボールの側（ゴール前では内側へ）
-      const sp = ln.spot || {};
-      const dist = sp.dist || { long: 25, box: 15, close: 7, oneone: 12, head: 8, fk: 22, rebound: 6 }[b.k] || 14;
-      const lat = sp.lat != null ? sp.lat : clamp((sd[1] - 50) * 0.68, -dist * 0.55, dist * 0.55);
-      const [d, x] = spotFromGoal(dist, lat);
-      const from = b.k === "fk" ? st.ballAt : toScreen(s, d, x);
-      fix(b.p, from);
-      const gk = onP(m.t[other(s)]).find((p) => roleOf(p) === "GK");
-      if (gk && b.k !== "oneone") fix(gk, toScreen(s, 98, 50 + (x - 50) * 0.2));
-      if (gk && b.k === "oneone") {
-        fix(gk, toScreen(s, Math.min(d + 5, 97), 50 + (x - 50) * 0.5));
-        // 1対1：シュートを打つ選手とゴールのあいだには、キーパーしかいない。守りの選手は後ろから追う
-        let i = 0;
-        for (const p of onP(m.t[other(s)])) {
-          if (roleOf(p) === "GK") continue;
-          const [pd, px] = tp(s, st.T[key(p)]);
-          if (pd > d - 3) { fix(p, toScreen(s, d - 4 - (i % 3) * 3, x + (i % 2 ? 5 : -5) + Math.floor(i / 2) * 2)); i++; }
-        }
-      }
-      const gx = sp.aimS === "右" ? 54 : sp.aimS === "左" ? 46 : sp.aimS === "near" ? (x < 50 ? 46 : 54) : sp.aimS === "far" ? (x < 50 ? 54 : 46) : 50;
-      // ドリブルなどでボールが離れていたときは、打つ場所まで運ぶ
-      const path = Math.hypot(start[0] - from[0], start[1] - from[1]) > 3 && b.k !== "fk" ? [start, from] : [from];
-      path.push(toScreen(s, 100, gx));
-      return path;
-    }
-    case "save": { const gk = b.gk; const at = posOf(gk) || toScreen(s, 98, 50); return [at]; }
-    case "miss": return [toScreen(s, 101, b.post ? 44 : 38)];
-    case "goal": case "goalPending": return [toScreen(s, 101, 50)];
-    case "blocked": { const at = b.d ? st.T[key(b.d)] : start; return [at]; }
-    case "headclear": { const at = toScreen(s, 92, 50); if (b.d) fix(b.d, at); const out = toScreen(s, 72, 50 + (Math.random() - 0.5) * 30); return [at, out]; }
-    case "gkclaim": { const at = toScreen(s, 94, 50); fix(b.gk, at); return [at]; }
-    case "rebound": { const at = toScreen(s, 93, 50 + (Math.random() - 0.5) * 16); fix(b.p, at); return [start, at]; }
-    case "clear": { const out = b.out ? toScreen(b.d.side, 30, 0) : toScreen(b.d.side, 55, 50); return [start, out]; }
-    case "cover": { if (b.d) fix(b.d, [start[0] + 2, start[1]]); return [start]; }
-    default: return null;
-  }
-}
-
-function capAll(st, fixed, mx) { for (const k in st.T) { if (fixed.has(k)) continue; const d = st.dots[k]; if (d && d.shown) st.T[k] = capMove([d.x, d.y], st.T[k], mx); } }
-function capMove(cur, to, mx) { const dx = to[0] - cur[0], dy = to[1] - cur[1], L = Math.hypot(dx, dy); return L <= mx ? to : [cur[0] + (dx * mx) / L, cur[1] + (dy * mx) / L]; }
 
 /* 重ならないように少しずらす（場所の決まった選手は動かさない） */
 function separate(st, fixed) {
@@ -425,7 +229,7 @@ function animate(st, pts, names, instant) {
     const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
     for (const key2 in st.dots) {
       const dt = st.dots[key2], to = dt.p.onPitch ? st.T[key2] : null;
-      if (!to) { dt.g.setAttribute("opacity", 0); dt.shown = false; continue; }
+      if (!to) { dt.g.setAttribute("opacity", 0); dt.lab.setAttribute("opacity", 0); dt.shown = false; continue; }
       const f = dt.shown ? from[key2] : to;
       dt.x = f[0] + (to[0] - f[0]) * e; dt.y = f[1] + (to[1] - f[1]) * e;
       dt.g.setAttribute("transform", `translate(${dt.x.toFixed(2)},${dt.y.toFixed(2)})`);

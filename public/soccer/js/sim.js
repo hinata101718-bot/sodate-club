@@ -2,6 +2,7 @@
    チーム作り（選手23人）と、1試合を「1つの攻め＝1場面」ずつ進める。
    場面の中身は「起きたこと」（beat）の並びで返し、文にするのは talk.js。 */
 import * as D from "./data.js";
+import { playGeo, setKickoff } from "./engine.js";
 
 /* ===== 乱数（種を持つので、同じ種なら同じ結果） ===== */
 export function makeRng(seed) {
@@ -208,7 +209,9 @@ export function createMatch(home, away, seed) {
     minute: 0, period: 0, // 0前 1前半 2後半 3延長前半 4延長後半 5PK
     periodEnd: 0, added: 0, kickoffSide: "H", next: null, phase: "pre",
     scenes: 0, events: [], need: null, recent: {}, lastTalk: 0, pkRound: null, done: false, winner: null,
+    P: {}, ball: { x: 34, y: 52.5 },
   };
+  setKickoff(GEO, m, "H");
   return m;
 }
 const other = (s) => (s === "H" ? "A" : "H");
@@ -270,9 +273,9 @@ export function nextScene(m) {
   if (m.minute >= end + m.added) return endPeriod(m);
   m.scenes++;
   const evBefore = m.events.length;
-  const sc = playPossession(m);
+  const sc = playGeo(m, GEO);
   // 時間を進める
-  const dur = clamp(2.5 + sc.steps * 0.72 + r() * 1.7, 2.1, 9);
+  const dur = clamp(1.1 + sc.steps * 0.34 + r() * 0.9, 1, 5);
   const startMin = m.minute;
   m.minute = Math.min(m.minute + dur, end + m.added + 0.01);
   sc.minute = Math.floor(startMin) + 1;
@@ -676,6 +679,15 @@ function goal(m, sc, t, o, p, assist, kind) {
   m.next = { side: o.side, z: 1, how: "kickoff", after: "goal" };
   return sc;
 }
+
+/* 場所を持って動く試合の仕組み（engine.js）に渡す道具 */
+const GEO = {
+  B: (kind, o) => B(kind, o),
+  eff: (m, t, p, k) => eff(m, t, p, k),
+  giveCard: (m, sc, team, p, color) => giveCard(m, sc, team, p, color),
+  maybeInjury: (m, sc, t, p, base) => maybeInjury(m, sc, t, p, base),
+  scoreGoal: (m, sc, t, o, p, assist, kind) => goal(m, sc, t, o, p, assist, kind),
+};
 
 function tire(m, dur) {
   for (const s of ["H", "A"]) {
