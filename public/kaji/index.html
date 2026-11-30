@@ -164,6 +164,7 @@ header h1 { white-space: nowrap; min-width: 0; font-size: clamp(.9rem, 3.7vw, 1.
 .partner .pt small { font-size: .9rem; color: var(--sub); font-weight: 500; margin-left: 2px; }
 .partner .state { font-size: .92rem; color: var(--sub); }
 .partner .state.done { color: var(--beni); font-weight: 700; }
+.partner .pdid { flex-basis: 100%; margin: 0; }
 .mini-slots { display: flex; gap: 3px; margin-left: auto; }
 .mini-slots .slot { width: 22px; height: 22px; }
 .invite-nudge { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -795,7 +796,7 @@ function saveDay(k) {
   const d = day(k);
   fb.setDoc(udayRef(k), { entries: d.entries, off: !!d.off }).catch(fail);
   if (state.profile && state.profile.coupleId) {
-    fb.setDoc(cdayRef(k), { s: { [state.me.uid]: { t: sumOf(k), g: goalOf(k), off: !!d.off } } }, { merge: true }).catch(fail);
+    fb.setDoc(cdayRef(k), { s: { [state.me.uid]: summaryOf(k) } }, { merge: true }).catch(fail);
   }
 }
 function savePrefs() {
@@ -809,11 +810,30 @@ function saveShared() {
 function saveNote(k, text) {
   fb.setDoc(cdayRef(k), { notes: { [state.me.uid]: { text, at: new Date().toISOString() } } }, { merge: true }).catch(fail);
 }
+// 相手に見せる1日のまとめ：点数・目標・休み・やったこと（同じものは回数にまとめる）
+function didOf(k) {
+  const m = new Map(); day(k).entries.forEach((e) => m.set(e.n, (m.get(e.n) || 0) + 1));
+  return [...m].map(([n, c]) => ({ n, c }));
+}
+const didText = (did) => did.map(({ n, c }) => c > 1 ? `${n}×${c}` : n).join("・");
+function summaryOf(k) { return { t: sumOf(k), g: goalOf(k), off: !!day(k).off, did: didOf(k) }; }
+// 起動したとき、最近7日分のまとめを送り直す（「やったこと」を相手に見せる前の記録にも付けるため）
+let recentSynced = false;
+function syncRecent(cid) {
+  if (recentSynced) return; recentSynced = true;
+  const b = fb.writeBatch(db); let n = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(); d.setDate(d.getDate() - i); const k = keyOf(d);
+    if (!state.days[k]) continue;
+    b.set(fb.doc(db, "couples", cid, "days", k), { s: { [state.me.uid]: summaryOf(k) } }, { merge: true }); n++;
+  }
+  if (n) b.commit().catch(() => { recentSynced = false; });
+}
 function syncSummaries(cid) {
   const b = fb.writeBatch(db); let n = 0;
   for (const k of Object.keys(state.days)) {
     if (n >= 450) break;
-    b.set(fb.doc(db, "couples", cid, "days", k), { s: { [state.me.uid]: { t: sumOf(k), g: goalOf(k), off: !!day(k).off } } }, { merge: true }); n++;
+    b.set(fb.doc(db, "couples", cid, "days", k), { s: { [state.me.uid]: summaryOf(k) } }, { merge: true }); n++;
   }
   return n ? b.commit() : Promise.resolve();
 }
@@ -1006,6 +1026,7 @@ function render() {
   $("calBtn").hidden = $("app").hidden || showSettings;
   $("calBtn").setAttribute("aria-pressed", String(state.tab === "cal"));
   if (state.cloud && $("sync").textContent === "読み込み中…") setSync("");
+  if (state.cloud && state.ready && paired() && state.profile && state.profile.coupleId) syncRecent(state.profile.coupleId);
   renderLog(); renderCal(); renderRewards();
   if (state.cloud) { renderDiary(); renderSettings(); } else { renderBackup(); setSync(""); }
 }
@@ -1040,10 +1061,9 @@ function renderLog() {
   if (!(lastShown.key === k && lastShown.total === total && lastShown.goal === goal)) slotRow($("slots"), total, goal, prevTotal);
   lastShown = { key: k, total, goal };
   // 花の下に、その日にやったことを小さく（同じものは「×2」にまとめる）
-  const counts = new Map();
-  d.entries.forEach((e) => counts.set(e.n, (counts.get(e.n) || 0) + 1));
-  $("didLine").hidden = counts.size === 0;
-  $("didLine").textContent = [...counts].map(([n, c]) => c > 1 ? `${n}×${c}` : n).join("・");
+  const did = didOf(k);
+  $("didLine").hidden = did.length === 0;
+  $("didLine").textContent = didText(did);
   $("bonus").hidden = total <= goal;
   $("bonus").textContent = `目標より ${total - goal}pt 多い`;
   if (prevTotal !== null && total > prevTotal && total > goal) { const bn = $("bonus"); bn.classList.remove("pop"); void bn.offsetWidth; bn.classList.add("pop"); }
@@ -1068,6 +1088,8 @@ function renderLog() {
     const slots = el("div", "mini-slots"); slotRow(slots, t, g, null);
     pc.append(el("span", nameCls("who", pid), nameOf(pid) + (s && s.off ? "（休み）" : "")), pt,
       el("span", "state" + (h ? " done" : ""), h ? "達成！" : (t === 0 ? "まだ記録なし" : `あと ${g - t}pt`)), slots);
+    // 相手がその日にやったこと
+    if (s && Array.isArray(s.did) && s.did.length) pc.append(el("p", "did pdid", didText(s.did)));
   }
 
   const ed = state.editChores;
