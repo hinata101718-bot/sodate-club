@@ -169,6 +169,13 @@ function boxShape(st, T, att, wideSide, corner) {
   if (corner) { const back = A.filter((p) => !runners.slice(0, 6).includes(p) && roleOf(p) !== "GK"); back.forEach((p, i) => { T[key(p)] = toScreen(att, 52 + i * 3, 30 + i * 20); }); }
 }
 
+/* ゴールからの距離（メートル）と横のずれ（メートル）を、攻める側から見た (d, x) にする。ピッチは縦105m・横68m */
+function spotFromGoal(dist, lat) {
+  const l = clamp(lat, -dist * 0.7, dist * 0.7);
+  const along = Math.sqrt(Math.max(dist * dist - l * l, 1));
+  return [100 - along / 1.05, 50 + l / 0.68];
+}
+
 /* ===================== 1タップぶんを図にする ===================== */
 const ZD2 = [10, 30, 50, 68, 84];
 export function show(st, lines) {
@@ -233,15 +240,28 @@ function step(st, ln, b, fixed) {
       const lx = laneX(b.p) < 50 ? 1 : 99, d = ZD2[b.z ?? 2];
       setShape(d, lx); const at = toScreen(s, d, lx); fix(b.p, at); return [at];
     }
-    case "foul": { fix(b.p, start); if (b.d) fix(b.d, [start[0] + 2.5, start[1] + (b.d.side === "H" ? 2.5 : -2.5)]); return [start]; }
+    case "foul": {
+      // 直接フリーキックになるファウルは、その場所で起きたことにする（倒れた選手はそこまで運んでいた）
+      let at = start;
+      if (ln.spot) { const [d, x] = spotFromGoal(ln.spot.dist, ln.spot.lat); at = toScreen(s, d, x); setShape(d, x); }
+      fix(b.p, at); if (b.d) fix(b.d, [at[0] + 2.5, at[1] + (b.d.side === "H" ? 2.5 : -2.5)]);
+      return at === start ? [start] : [start, at];
+    }
     case "restart": case "start": case "fk": {
       if (k === "fk" && b.direct) {
-        // 直接フリーキック：壁を作る
+        // 直接フリーキック：文の距離・向きの場所にボールを置き、壁を作る
+        const sp = ln.spot || { dist: 22, lat: 0 };
+        const [d, x] = spotFromGoal(sp.dist, sp.lat);
+        const at = toScreen(s, d, x);
+        setShape(d, x);
+        boxShape(st, st.T, s, "", false);
         const wall = onP(m.t[other(s)]).filter((p) => roleOf(p) !== "GK").slice(0, 4);
-        const [d, x] = sd; const toward = [100, 50];
+        const toward = [100, 50];
         const dist = Math.hypot(toward[0] - d, toward[1] - x) || 1;
-        wall.forEach((p, i) => fix(p, toScreen(s, d + ((toward[0] - d) / dist) * 9, x + ((toward[1] - x) / dist) * 9 + (i - 1.5) * 2.4)));
-        fix(b.p, start);
+        wall.forEach((p, i) => fix(p, toScreen(s, d + ((toward[0] - d) / dist) * 8.7, x + ((toward[1] - x) / dist) * 8.7 + (i - 1.5) * 2.6)));
+        fix(b.p, at);
+        st.ballAt = at;
+        return [at];
       }
       return [start];
     }
@@ -335,10 +355,30 @@ function step(st, ln, b, fixed) {
         const spot = toScreen(s, 89, 50); fix(b.p, spot); st.ballAt = spot;
         return [spot, toScreen(s, 100, 50)];
       }
-      fix(b.p, start);
+      // 文の距離から打つ。横の位置は、いまのボールの側（ゴール前では内側へ）
+      const sp = ln.spot || {};
+      const dist = sp.dist || { long: 25, box: 15, close: 7, oneone: 12, head: 8, fk: 22, rebound: 6 }[b.k] || 14;
+      const lat = sp.lat != null ? sp.lat : clamp((sd[1] - 50) * 0.68, -dist * 0.55, dist * 0.55);
+      const [d, x] = spotFromGoal(dist, lat);
+      const from = b.k === "fk" ? st.ballAt : toScreen(s, d, x);
+      fix(b.p, from);
       const gk = onP(m.t[other(s)]).find((p) => roleOf(p) === "GK");
-      if (gk && b.k !== "oneone") fix(gk, toScreen(s, 98, 50 + (sd[1] - 50) * 0.2));
-      return [start, toScreen(s, 100, 50 + (sd[1] - 50) * 0.15)];
+      if (gk && b.k !== "oneone") fix(gk, toScreen(s, 98, 50 + (x - 50) * 0.2));
+      if (gk && b.k === "oneone") {
+        fix(gk, toScreen(s, Math.min(d + 5, 97), 50 + (x - 50) * 0.5));
+        // 1対1：シュートを打つ選手とゴールのあいだには、キーパーしかいない。守りの選手は後ろから追う
+        let i = 0;
+        for (const p of onP(m.t[other(s)])) {
+          if (roleOf(p) === "GK") continue;
+          const [pd, px] = tp(s, st.T[key(p)]);
+          if (pd > d - 3) { fix(p, toScreen(s, d - 4 - (i % 3) * 3, x + (i % 2 ? 5 : -5) + Math.floor(i / 2) * 2)); i++; }
+        }
+      }
+      const gx = sp.aimS === "右" ? 54 : sp.aimS === "左" ? 46 : sp.aimS === "near" ? (x < 50 ? 46 : 54) : sp.aimS === "far" ? (x < 50 ? 54 : 46) : 50;
+      // ドリブルなどでボールが離れていたときは、打つ場所まで運ぶ
+      const path = Math.hypot(start[0] - from[0], start[1] - from[1]) > 3 && b.k !== "fk" ? [start, from] : [from];
+      path.push(toScreen(s, 100, gx));
+      return path;
     }
     case "save": { const gk = b.gk; const at = posOf(gk) || toScreen(s, 98, 50); return [at]; }
     case "miss": return [toScreen(s, 101, b.post ? 44 : 38)];
