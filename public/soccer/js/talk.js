@@ -456,13 +456,25 @@ export function sceneLines(m, sc) {
       case "clear": say(b.out ? "clearOut" : "clear", ctx, b.d.side); break;
       case "foul": {
         const ln = say(b.box ? "foulBox" : "foul", ctx, side, b.box ? "hot" : "play");
-        if (ln && !b.box && b.z >= 2 && m.r() < 0.6) ln.segs.unshift(`${b.z === 4 || (b.z === 3 && !wideOf(b.p)) ? "ペナルティエリアのすぐ外" : placeOf(b.p, b.z)}で、`);
+        // このあと直接フリーキックなら、その場所（距離・向き）をここで決めて、図でもファウルの場所にする
+        const nx = beats.slice(i + 1).find((x) => x.kind === "fk");
+        if (ln && nx && nx.direct) {
+          const dir = pickR(m.r, [["、ほぼ正面", 0], ["、やや右", 7], ["、やや左", -7]]);
+          m.fkSpot = { dist: 18 + Math.floor(m.r() * 9), lat: dir[1], word: dir[0], sc };
+          ln.spot = m.fkSpot;
+        }
+        if (ln && !b.box && b.z >= 2 && !ln.spot && m.r() < 0.6) ln.segs.unshift(`${b.z === 4 || (b.z === 3 && !wideOf(b.p)) ? "ペナルティエリアのすぐ外" : placeOf(b.p, b.z)}で、`);
         break;
       }
       case "card": say(b.color === "yellow" ? "yellow" : b.color === "second" ? "second" : "red", ctx, side, b.color === "yellow" ? "card" : "red"); break;
       case "injury": say("injury", ctx, side, "info"); break;
       case "fk":
-        if (b.direct) push("warm", side, `ゴールまで${18 + Math.floor(m.r() * 9)}メートル${pickR(m.r, ["、ほぼ正面", "、やや右", "、やや左"])}。キッカーは{p}。`, ctx);
+        if (b.direct) {
+          // 図でも同じ距離・向きに置く（m.fkSpot を図が読む）
+          if (!m.fkSpot || m.fkSpot.sc !== sc) { const dir = pickR(m.r, [["、ほぼ正面", 0], ["、やや右", 7], ["、やや左", -7]]); m.fkSpot = { dist: 18 + Math.floor(m.r() * 9), lat: dir[1], word: dir[0], sc }; }
+          const ln = push("warm", side, `ゴールまで${m.fkSpot.dist}メートル${m.fkSpot.word}。キッカーは{p}。`, ctx);
+          if (ln) ln.spot = m.fkSpot;
+        }
         else say("fkCross", ctx, side);
         break;
       case "pk": say("pk", ctx, side, "hot"); break;
@@ -482,6 +494,8 @@ export function sceneLines(m, sc) {
           rebound: ["{p}、こぼれ球を{foot}で押しこみにいく！", "{p}、もう一度打つ！"],
         }[b.k] || ["{p}、シュート！"];
         const ln = push("hot", side, choose(m, "shot-" + b.k, SH), c2);
+        // 図でも、文の距離から打つ（直接フリーキックはその位置から）
+        if (ln) ln.spot = b.k === "fk" && m.fkSpot ? m.fkSpot : { dist: c2.dist, aimS: aim.s };
         if (ln) ln.brk = true; // シュートの結果は次のタップで
         break;
       }
