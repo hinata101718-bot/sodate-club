@@ -248,9 +248,7 @@ textarea { font: inherit; color: var(--sumi); background: var(--btn); border: 1p
 .cell .offtag { position: absolute; top: -2px; right: 0; font-size: .66rem; color: var(--accent); font-weight: 700; }
 .cell .notetag { position: absolute; top: -2px; left: 0; font-size: .7rem; font-weight: 700; line-height: 1; }
 .cell .pdot { position: absolute; bottom: 1px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--accent); }
-.cell.today { box-shadow: inset 0 0 0 2px var(--accent); }
 .cell.sel { box-shadow: inset 0 0 0 2px var(--sumi); }
-.cell.today.sel { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 2px var(--sumi); }
 .daylog { display: block; margin: 10px auto 0; }
 .cell.future { opacity: .35; cursor: default; }
 .cell.pad { visibility: hidden; }
@@ -452,7 +450,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, .quote-veil:f
         <button class="arrow" type="button" id="nextM" aria-label="次の月">›</button>
       </div>
       <div class="cal" id="cal"></div>
-      <div class="legend"><span><b></b>目標達成</span><span id="legendP" hidden><i></i><span id="legendPName"></span>が達成</span><span id="legendN" hidden><span class="nt" id="legendNMark">✎</span><span id="legendNName"></span>の日記あり</span></div>
+      <div class="legend"><span><b></b>目標達成</span><span id="legendN" hidden><span class="nt" id="legendNMark">✎</span><span id="legendNName"></span>の日記あり</span></div>
       <div class="stats">
         <div class="stat"><div class="k">連続達成</div><div class="v"><span id="streak">0</span><small>日</small></div></div>
         <div class="stat"><div class="k">今月の達成</div><div class="v"><span id="mHits">0</span><small>日</small></div></div>
@@ -1221,8 +1219,6 @@ function renderCal() {
   $("monthLabel").textContent = `${y}年${m + 1}月`;
   $("nextM").disabled = y > now.getFullYear() || (y === now.getFullYear() && m >= now.getMonth());
   const pid = state.cloud && paired() ? partnerId() : null;
-  $("legendP").hidden = !pid;
-  if (pid) { $("legendPName").textContent = nameOf(pid); document.querySelector("#legendP i").className = colorOf(pid) ? "c-" + colorOf(pid) : ""; }
   $("legendN").hidden = !pid;
   if (pid) { $("legendNName").textContent = nameOf(pid); $("legendNMark").className = nameCls("nt", pid); }
   const cal = $("cal"); cal.textContent = "";
@@ -1240,16 +1236,15 @@ function renderCal() {
     if (h) mHits++; mSum += v;
     const c = el("button", "cell" + (h ? " hit" : "") + (k === tk ? " today" : "") + (future ? " future" : "")); c.type = "button";
     c.disabled = future;
-    const ph = pid && cHit(k, pid);
     const pnote = pid && (cday(k).notes || {})[pid];
     const pn = !!(pnote && pnote.text);
-    c.setAttribute("aria-label", `${m + 1}月${d}日 ${v}pt${h ? " 達成" : ""}${day(k).off ? " 休み" : ""}${ph ? `、${nameOf(pid)}も達成` : ""}${pn ? `、${nameOf(pid)}の日記あり` : ""}`);
+    c.setAttribute("aria-label", `${m + 1}月${d}日 ${v}pt${h ? " 達成" : ""}${day(k).off ? " 休み" : ""}${pn ? `、${nameOf(pid)}の日記あり` : ""}`);
     if (h) c.appendChild(drawFlower(document.createElementNS(NS, "svg"), false));
     c.appendChild(el("span", "dn", String(d)));
     if (day(k).off) c.append(el("span", "offtag", "休"));
-    if (ph) c.append(el("span", nameCls("pdot", pid)));
     if (pn) c.append(el("span", nameCls("notetag", pid), "✎"));
-    if (diaryMode && k === (state.pSel || tk)) { c.classList.add("sel"); c.setAttribute("aria-current", "date"); }
+    // 下に日記を出している日だけ丸で囲む（今日のときは囲まない）
+    if (diaryMode && k === (state.pSel || tk)) { if (k !== tk) c.classList.add("sel"); c.setAttribute("aria-current", "date"); }
     if (!future) c.addEventListener("click", () => {
       if (diaryMode) { state.pSel = k === tk ? null : k; render(); $("calDiary").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
       state.sel = k === tk ? null : k; state.tab = "log"; render(); window.scrollTo(0, 0);
