@@ -39,8 +39,8 @@ function choose(m, key, list) {
 const roleOf = (p) => (p && p.slot ? p.slot.split(":")[0] : p ? p.pos : "");
 const xOf = (p) => (p && p.slot ? Number(p.slot.split(":")[1]) : 2);
 /* 攻める向きから見た左右。まん中は空 */
-const sideOf = (p) => { const x = xOf(p); return x <= 0 ? "左" : x >= 4 ? "右" : x === 1 ? "左" : x === 3 ? "右" : ""; };
-const wideOf = (p) => { const x = xOf(p); return x === 0 ? "左" : x === 4 ? "右" : ""; };
+const sideOf = (p) => { if (p && p._lane !== undefined) return p._lane; const x = xOf(p); return x <= 0 ? "左" : x >= 4 ? "右" : x === 1 ? "左" : x === 3 ? "右" : ""; };
+const wideOf = (p) => { if (p && p._wide !== undefined) return p._wide; const x = xOf(p); return x === 0 ? "左" : x === 4 ? "右" : ""; };
 const ZONE = ["自陣のゴール前", "最終ライン", "中盤", "相手陣内", "ゴール前"];
 const ZONE_FROM = ["後ろ", "最終ライン", "中盤", "相手陣内", "ゴール前"];
 /* ピッチのどこか（問62） */
@@ -93,6 +93,12 @@ const T = {
     "{T}がボールを動かす。{p}から{q}へ。",
     "{T}は{Z0}で横へ、縦へとつなぎ、最後は{q}。",
     "{T}がじっくり組み立てる。{p}から{q}へ渡った。",
+  ],
+  buildAtk: [
+    "{T}はパスをつないで{at}へ。{q}が受ける。",
+    "{T}がボールを動かし、{at}の{q}へ。",
+    "{T}、テンポよくつないで{at}まで運ぶ。{q}が持つ。",
+    "{T}は後ろから組み立てて、{at}の{q}へつなぐ。",
   ],
   /* 相手陣内へ入るパス */
   enter: [
@@ -322,8 +328,34 @@ const T = {
 };
 
 /* ===== 起きたことを文にする ===== */
+/* 何も起きなかった攻め（相手陣内の奥まで行かずに終わった）は、1文にまとめる */
+const LOUD = new Set(["shot", "cross", "corner", "cornerWon", "foul", "card", "injury", "goal", "thru", "fk", "pk", "var", "sub", "tacticChange", "kickoff", "goalkick", "throw", "periodStart", "periodEnd", "fullTime", "added", "restart"]);
+const QUIET = {
+  intercept: ["{T}は{Z0}でボールを回すが、{d}がパスを奪う。", "{T}が組み立てにかかるが、{d}がパスコースに入っていた。", "{T}はつなごうとするが、{p}のパスを{d}がカット。"],
+  header: ["{T}は前線へ蹴るが、{d}が跳ね返す。", "{p}のロングボールは、{d}が競り勝つ。"],
+  tackle: ["{T}は{Z0}から運ぼうとするが、{d}が{p}を止める。", "{p}が仕掛けるが、{d}が奪い返す。"],
+  out: ["{T}はつなごうとするが、{p}のパスがラインを割る。"],
+  cont: ["{T}は{Z0}でじっくりボールを回す。最後は{q}が持つ。", "{T}がパスをつなぎ、{q}まで運ぶ。", "{T}は無理をせず、後ろからボールを動かす。{q}が受ける。"],
+};
+function quietLine(m, sc) {
+  const B = sc.beats;
+  if (sc.kind !== "play" || B.some((b) => LOUD.has(b.kind) || (b.z ?? 0) >= 3 || (b.z2 ?? 0) >= 3)) return null;
+  const moves = B.filter((b) => ["pass", "long", "dribble"].includes(b.kind));
+  if (moves.length < 2) return null;
+  const last = moves[moves.length - 1];
+  const first = moves[0];
+  const kind = last.fail || (last.kind === "long" && last.ok === false) ? (last.kind === "long" ? "header" : "intercept") : last.kind === "dribble" && !last.ok ? "tackle" : last.out ? "out" : "cont";
+  const ctx = { T: m.t[sc.side].short, Z0: ["自陣", "自陣", "中盤", "相手陣内", "ゴール前"][first.z ?? 1], p: last.p, q: last.q || last.p, d: last.d };
+  const list = usable(QUIET[kind], ctx);
+  const tpl = choose(m, "quiet-" + kind, list.length ? list : usable(QUIET.cont, ctx));
+  if (!tpl) return null;
+  return [{ cls: "play", side: sc.side, segs: parse(tpl, ctx), tags: [], b: last, run: moves }];
+}
+
 export function sceneLines(m, sc) {
   m.introduced = m.introduced || {};
+  const q = quietLine(m, sc);
+  if (q) { if (sc.talk) { const c = commentary(m, sc); if (c) q.push(c); } return q; }
   const lines = [];
   const short = (side) => (side ? m.t[side].short : "");
   const other = (s) => (s === "H" ? "A" : "H");
@@ -354,19 +386,26 @@ export function sceneLines(m, sc) {
     if (i === 1 && firstCount < 0) firstCount = lines.length;
     const b = beats[i];
     curBeat = b; curRun = null;
+    // 場所から決まった左右（engine.js）
+    if (b.p && b.pl !== undefined) { b.p._lane = b.pl; b.p._wide = b.pw; }
+    if (b.q && b.ql !== undefined) { b.q._lane = b.ql; b.q._wide = b.qw; }
     // セットプレーの前で止める（1回のタップで進みすぎないように）
     if ((b.kind === "corner" || b.kind === "fk" || b.kind === "pk") && lines.length) lines[lines.length - 1].brk = true;
     const side = b.p ? b.p.side : b.side ?? sc.side;
     const ctx = { ...b, T: short(side), O: side ? short(other(side)) : "", Z: ZONE[b.z ?? 2], side: sideOf(b.q || b.p), at: placeOf(b.q || b.p, b.kind === "pass" ? b.z2 : b.z ?? 2) };
     if (aim) Object.assign(ctx, aimWords(aim, b));
     // つなぎのパスをまとめる（問54）
-    if (b.kind === "pass" && !b.fail && !b.out && b.k !== "square" && b.z2 <= 2) {
+    // 決め手の前までのつなぎ（パスと、エリアに入らないドリブル）は1文にまとめる
+    const joinable = (x) => x && ((x.kind === "pass" && !x.fail && !x.out && x.k !== "square") || (x.kind === "dribble" && x.ok && !x.box && x.z2 !== 4) || (x.kind === "long" && x.ok));
+    if (joinable(b) && (b.kind !== "dribble" || joinable(beats[i + 1]))) {
       let j = i;
-      while (j < beats.length && beats[j].kind === "pass" && !beats[j].fail && !beats[j].out && beats[j].k !== "square" && beats[j].z2 <= 2) j++;
+      while (j < beats.length && joinable(beats[j])) j++;
       const run = beats.slice(i, j);
       const first = run[0], last = run[run.length - 1];
       curBeat = last; curRun = run;
-      const c = { T: short(first.p.side), p: last.p, q: last.q, Z0: ZONE_FROM[first.z], Z: ZONE[Math.max(1, last.z2)] };
+      const lastQ = last.q && last.kind !== "dribble" ? last.q : last.p;
+      const c = { T: short(first.p.side), p: last.p, q: lastQ, Z0: ZONE_FROM[first.z], Z: ZONE[Math.max(1, last.z2 ?? last.z)] };
+      if (run.length > 1 && (last.z2 ?? last.z) >= 3) { c.at = lastQ._wide ? `${lastQ._wide}サイドの高い位置` : "相手陣内"; say("buildAtk", c, first.p.side, "warm"); flushTags(); i = j; continue; }
       if (run.length === 1) {
         const key = first.p.pos === "GK" && roleOf(first.p) === "GK" ? "buildGk" : last.k === "back" ? "buildBack" : last.k === "side" || last.k === "short" ? (last.z2 > last.z ? "buildFwd" : "buildSide") : last.z2 > last.z ? "buildFwd" : "build1";
         say(key, c, first.p.side);
@@ -460,7 +499,7 @@ export function sceneLines(m, sc) {
         const nx = beats.slice(i + 1).find((x) => x.kind === "fk");
         if (ln && nx && nx.direct) {
           const dir = pickR(m.r, [["、ほぼ正面", 0], ["、やや右", 7], ["、やや左", -7]]);
-          m.fkSpot = { dist: 18 + Math.floor(m.r() * 9), lat: dir[1], word: dir[0], sc };
+          m.fkSpot = nx.dist != null ? { dist: nx.dist, lat: nx.lat, word: Math.abs(nx.lat) < 3 ? "、ほぼ正面" : nx.lat > 0 ? "、やや右" : "、やや左", sc } : { dist: 18 + Math.floor(m.r() * 9), lat: dir[1], word: dir[0], sc };
           ln.spot = m.fkSpot;
         }
         if (ln && !b.box && b.z >= 2 && !ln.spot && m.r() < 0.6) ln.segs.unshift(`${b.z === 4 || (b.z === 3 && !wideOf(b.p)) ? "ペナルティエリアのすぐ外" : placeOf(b.p, b.z)}で、`);
@@ -471,6 +510,7 @@ export function sceneLines(m, sc) {
       case "fk":
         if (b.direct) {
           // 図でも同じ距離・向きに置く（m.fkSpot を図が読む）
+          if (b.dist != null) m.fkSpot = { dist: b.dist, lat: b.lat, word: Math.abs(b.lat) < 3 ? "、ほぼ正面" : b.lat > 0 ? "、やや右" : "、やや左", sc };
           if (!m.fkSpot || m.fkSpot.sc !== sc) { const dir = pickR(m.r, [["、ほぼ正面", 0], ["、やや右", 7], ["、やや左", -7]]); m.fkSpot = { dist: 18 + Math.floor(m.r() * 9), lat: dir[1], word: dir[0], sc }; }
           const ln = push("warm", side, `ゴールまで${m.fkSpot.dist}メートル${m.fkSpot.word}。キッカーは{p}。`, ctx);
           if (ln) ln.spot = m.fkSpot;
@@ -482,7 +522,7 @@ export function sceneLines(m, sc) {
         // ヘディングとフリーキック（壁の上を越える）は、低いシュートにしない
         aim = pickR(m.r, b.k === "head" ? AIMS.filter((a) => !a.up && a.s !== "") : b.k === "fk" ? AIMS.filter((a) => a.s !== "") : AIMS);
         const [d0, d1] = DIST[b.k] || [12, 18];
-        const c2 = { ...ctx, foot: footOf(b.p, m.r), dist: d0 + Math.floor(m.r() * (d1 - d0 + 1)), aim: aim.w };
+        const c2 = { ...ctx, foot: footOf(b.p, m.r), dist: b.dist != null ? b.dist : d0 + Math.floor(m.r() * (d1 - d0 + 1)), aim: aim.w };
         const SH = {
           long: ["{p}、{dist}メートルの位置から{foot}で！ {aim}！", "{p}、ペナルティエリアの外から思い切って！ {aim}！", "{p}、ミドルシュート！ {aim}！"],
           box: ["{p}、エリアの中から{foot}で！ {aim}！", "{p}、反転して{foot}で打つ！ {aim}！", "{p}、ワントラップして{foot}！ {aim}！"],

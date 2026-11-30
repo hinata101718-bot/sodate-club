@@ -1,10 +1,10 @@
 /* サッカー監督：電波がなくても開けるようにするための保存係。
    画面と自分のプログラム（js）はネット優先で取りに行き、だめなら保存しておいたものを出す（新旧がまざらないように）。
    アイコン・フォントは、保存したものを優先して出す。 */
-const CACHE = "soccer-v13";
+const CACHE = "soccer-v14";
 const CORE = [
   "./", "./index.html", "./manifest.webmanifest",
-  "./js/app.js", "./js/data.js", "./js/sim.js", "./js/talk.js", "./js/pitch.js",
+  "./js/app.js", "./js/data.js", "./js/sim.js", "./js/talk.js", "./js/pitch.js", "./js/engine.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png",
 ];
 
