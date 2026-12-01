@@ -314,6 +314,14 @@ textarea { font: inherit; color: var(--sumi); background: var(--btn); border: 1p
 .splash { position: fixed; inset: 0; z-index: 80; background: #ffffff; display: grid; place-items: center; transition: opacity .45s ease; }
 .splash video, .splash img { width: 100%; height: 100%; max-width: 520px; object-fit: contain; display: block; }
 .splash.out { opacity: 0; pointer-events: none; }
+/* 記録のカード：左右にスライドで前の日・次の日へ */
+#todayCard { touch-action: pan-y; }
+#todayCard.dragging { transition: none; }
+#todayCard.settle { transition: transform .2s ease, opacity .2s ease; }
+@keyframes inFromLeft { from { transform: translateX(-36px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes inFromRight { from { transform: translateX(36px); opacity: 0; } to { transform: none; opacity: 1; } }
+#todayCard.in-left { animation: inFromLeft .22s ease both; }
+#todayCard.in-right { animation: inFromRight .22s ease both; }
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--sumi); color: var(--paper); padding: 10px 18px; border-radius: 999px; font-size: .92rem; font-weight: 500; opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap; z-index: 60; }
 .toast.show { opacity: 1; }
 button:focus-visible, input:focus-visible, textarea:focus-visible, .quote-veil:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -389,7 +397,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, .quote-veil:f
       <span id="viewingText"></span>
       <button class="btn sm" id="backToday" type="button">今日に戻る</button>
     </div>
-    <div class="card today">
+    <div class="card today" id="todayCard">
       <div class="owner" id="ownerName" hidden></div>
       <div class="daytop">
         <span class="date" id="dateLabel"></span>
@@ -1399,6 +1407,42 @@ $("inviteGo2").addEventListener("click", openSettings);
 $("pLog").addEventListener("click", () => { state.sel = state.pSel; state.tab = "log"; local.set("kaji2.tab", state.tab); render(); window.scrollTo(0, 0); });
 $("offBtn").addEventListener("click", toggleOff);
 $("backToday").addEventListener("click", () => { state.sel = null; render(); });
+// 記録のカードを左右にスライド：右へ動かすと前の日、左へ動かすと次の日（今日より先には進まない）
+{
+  const card = $("todayCard");
+  let x0 = 0, y0 = 0, dx = 0, track = null;
+  const shift = (n) => {
+    const d = parseKey(curKey()); d.setDate(d.getDate() + n);
+    const k = keyOf(d), tk = todayKey();
+    if (k > tk) return false;
+    state.sel = k === tk ? null : k; render(); return true;
+  };
+  card.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1 || e.target.closest("button, a, input, textarea")) { track = false; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; track = null;
+  }, { passive: true });
+  card.addEventListener("touchmove", (e) => {
+    if (track === false) return;
+    const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+    if (track === null) { if (Math.abs(mx) < 10 && Math.abs(my) < 10) return; track = Math.abs(mx) > Math.abs(my) * 1.3; if (!track) return; }
+    dx = mx;
+    const atToday = curKey() === todayKey() && dx < 0;
+    card.classList.add("dragging"); card.classList.remove("settle", "in-left", "in-right");
+    card.style.transform = `translateX(${(atToday ? dx * 0.15 : dx * 0.45).toFixed(1)}px)`;
+  }, { passive: true });
+  const end = () => {
+    if (!track) { track = null; return; }
+    track = null; card.classList.remove("dragging"); card.classList.add("settle"); card.style.transform = "";
+    if (Math.abs(dx) < 60) return;
+    if (shift(dx > 0 ? -1 : 1)) {
+      card.classList.remove("settle"); void card.offsetWidth;
+      card.classList.add(dx > 0 ? "in-left" : "in-right");
+    }
+  };
+  card.addEventListener("touchend", end);
+  card.addEventListener("touchcancel", end);
+  card.addEventListener("animationend", () => card.classList.remove("in-left", "in-right"));
+}
 $("quoteOpen").addEventListener("click", () => showQuote(curKey(), false));
 $("editBtn").addEventListener("click", () => { state.editChores = !state.editChores; render(); });
 $("editRewardBtn").addEventListener("click", () => { state.editRewards = !state.editRewards; state.confirmReward = ""; render(); });
