@@ -98,8 +98,11 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 header h1 { white-space: nowrap; min-width: 0; font-size: clamp(.9rem, 3.7vw, 1.35rem); }
 .head-right { display: flex; align-items: center; gap: 6px; flex: none; }
 .head-right .btn { white-space: nowrap; }
-.wallet { font-size: .92rem; color: var(--sub); white-space: nowrap; }
-.wallet b { font-size: 1.25rem; font-weight: 700; color: var(--sumi); margin: 0 2px; font-variant-numeric: tabular-nums; }
+.wallet { display: inline-flex; align-items: center; min-height: 36px; padding: 3px 4px 3px 9px; border-radius: 8px; border: 1px solid var(--btn-line); background: var(--btn); font-size: .85rem; color: var(--sub); white-space: nowrap; cursor: pointer; }
+.wallet b { font-size: 1.15rem; font-weight: 700; color: var(--sumi); margin: 0 1px 0 3px; font-variant-numeric: tabular-nums; }
+.wallet .swap { margin-left: 6px; padding: 2px 7px; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-size: .8rem; font-weight: 700; }
+.wallet[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.wallet:active { transform: scale(.98); }
 
 .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--base-soft); border-radius: 12px; padding: 4px; gap: 4px; }
 .tab { border: none; background: none; padding: 9px 2px; border-radius: 9px; cursor: pointer; color: var(--sub); font-weight: 700; font-size: .95rem; }
@@ -310,6 +313,55 @@ textarea { font: inherit; color: var(--sumi); background: var(--btn); border: 1p
 .quote-veil .vexp:empty { display: none; }
 .quote-veil.leaving { animation: veil .5s ease reverse both; }
 
+/* モチカツ（1日1回のプレゼント） */
+#panel-log { padding-bottom: 64px; }
+.gift { position: fixed; z-index: 40; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); width: 64px; height: 64px; border-radius: 50%; border: 1px solid var(--btn-line); background: var(--btn); box-shadow: 0 3px 10px rgb(0 0 0 / .16); display: grid; place-items: center; padding: 0; cursor: pointer; color: var(--accent); }
+.gift svg { width: 36px; height: 36px; fill: var(--accent-soft); stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.gift.new { animation: hop 2.4s ease-in-out infinite; }
+.gift img { width: 50px; height: 50px; object-fit: contain; }
+.gift:active { transform: scale(.95); }
+@keyframes hop { 0%, 70%, 100% { transform: none; } 76% { transform: translateY(-7px) rotate(-6deg); } 82% { transform: none; } 88% { transform: translateY(-4px) rotate(5deg); } 94% { transform: none; } }
+.pmk { border: none; background: none; padding: 0; width: 40px; height: 40px; flex: none; cursor: pointer; }
+.pmk img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.mk-veil {
+  position: fixed; inset: 0; z-index: 55; overflow-y: auto;
+  background-color: var(--paper); background-image: var(--grain);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 24px) max(20px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(20px, env(safe-area-inset-left, 0px));
+  animation: veil .4s ease both;
+}
+.mk-veil .lead { font-weight: 700; color: var(--sub); margin: 0; }
+.mk-veil .lead.rare { color: var(--yellow); font-size: 1.3rem; }
+.egg { border: none; background: none; padding: 0; cursor: pointer; width: min(52vw, 200px); position: relative; }
+.egg svg { width: 100%; height: auto; display: block; overflow: visible; }
+.egg .shell { fill: #fffbf2; stroke: #2b2a26; stroke-width: 5; }
+.egg .spot { fill: var(--accent-soft); }
+.egg:not(.shake):not(.open) svg { animation: sway 2.6s ease-in-out infinite; transform-origin: 50% 92%; }
+.egg.shake svg { animation: wobble .75s ease both; transform-origin: 50% 92%; }
+.egg .top, .egg .bottom { transition: transform .55s cubic-bezier(.3,.7,.4,1), opacity .55s ease; transform-box: fill-box; transform-origin: 50% 100%; }
+.egg.open .top { transform: translate(-18px, -70px) rotate(-28deg); opacity: 0; }
+.egg.open .bottom { transform: translateY(26px); opacity: 0; transition-delay: .08s; }
+@keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes wobble { 0% { transform: none; } 18% { transform: rotate(-10deg); } 36% { transform: rotate(9deg); } 54% { transform: rotate(-7deg); } 72% { transform: rotate(5deg); } 100% { transform: none; } }
+.mk-card { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 22em; width: 100%; }
+.mk-card img { width: min(56vw, 220px); height: auto; animation: pop .6s cubic-bezier(.3,1.5,.5,1) both; }
+.mk-card.rare img { width: min(64vw, 250px); }
+.mk-name { font-size: 1.3rem; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+.mk-say { position: relative; margin: 6px 0 0; background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; font-size: 1.02rem; line-height: 1.7; }
+.mk-say::before { content: ""; position: absolute; left: 50%; top: -8px; width: 14px; height: 14px; margin-left: -7px; background: var(--sheet); border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: rotate(45deg); }
+.mk-say b { font-weight: 700; }
+.mk-bonus { margin: 0; font-weight: 700; color: var(--beni); font-size: 1.1rem; }
+.mk-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.mk-hint { color: var(--sub); font-size: .92rem; margin: 0; }
+@keyframes pop { 0% { transform: scale(.3); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.zukan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 26em; }
+.zk { background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; padding: 8px 4px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.zk img { width: 100%; max-width: 76px; aspect-ratio: 3 / 4; object-fit: contain; }
+.zk.none img { filter: brightness(0); opacity: .12; }
+.zk .zn { font-size: .76rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.zk .zc { font-size: .76rem; color: var(--sub); }
+.zk.rare { border-color: var(--yellow); }
+
 /* 起動のアニメーション（白地の動画。終わったらふわっと消える。タップで飛ばせる） */
 .splash { position: fixed; inset: 0; z-index: 80; background: #ffffff; display: grid; place-items: center; transition: opacity .45s ease; }
 .splash video, .splash img { width: 100%; height: 100%; max-width: 520px; object-fit: contain; display: block; }
@@ -326,7 +378,8 @@ textarea { font: inherit; color: var(--sumi); background: var(--btn); border: 1p
 .toast.show { opacity: 1; }
 button:focus-visible, input:focus-visible, textarea:focus-visible, .quote-veil:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
-  .slot.pop svg, .slot.pop .petal, .slot.pop .core, .bonus.pop, .quote-veil, .quote-veil *, .vbox { animation: none !important; }
+  .slot.pop svg, .slot.pop .petal, .slot.pop .core, .bonus.pop, .quote-veil, .quote-veil *, .vbox, .gift, .mk-veil, .mk-veil * { animation: none !important; }
+  .egg .top, .egg .bottom { transition: none; }
   .slot.pop .ripple, .fly { display: none; }
   .toast { transition: none; }
 }
@@ -356,7 +409,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, .quote-veil:f
   <header>
     <h1>家事してごほうび！</h1>
     <div class="head-right">
-      <div class="wallet" id="wallet" hidden>ポイント<b id="balance">0</b></div>
+      <button class="wallet" type="button" id="wallet" aria-pressed="false" hidden><span id="balance">0</span>pt<span class="swap">交換</span></button>
       <button class="btn sm iconbtn" type="button" id="calBtn" aria-label="カレンダー" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r="1.1"/><circle cx="12" cy="14.5" r="1.1"/><circle cx="15.5" cy="14.5" r="1.1"/></svg></button>
       <button class="btn sm" type="button" id="settingsBtn" hidden>設定</button>
     </div>
@@ -388,7 +441,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, .quote-veil:f
   <div id="app" class="panel">
   <nav class="tabs" role="tablist" aria-label="画面の切り替え">
     <button class="tab" role="tab" id="tab-log" data-tab="log" aria-selected="true">記録</button>
-    <button class="tab" role="tab" id="tab-reward" data-tab="reward" aria-selected="false">ご褒美</button>
+    <button class="tab" role="tab" id="tab-diary" data-tab="diary" aria-selected="false">日記</button>
   </nav>
 
   <!-- 記録 -->
@@ -492,8 +545,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, .quote-veil:f
 
   </section>
 
-  <!-- ご褒美 -->
-  <section class="panel" id="panel-reward" role="tabpanel" aria-labelledby="tab-reward" hidden>
+  <!-- 日記（日記の中身は、カレンダーの下と行き来する） -->
+  <section class="panel" id="panel-diary" role="tabpanel" aria-labelledby="tab-diary" hidden></section>
+
+  <!-- ご褒美（上の「交換」から開く） -->
+  <section class="panel" id="panel-reward" aria-label="ご褒美" hidden>
     <div class="card" id="sharedRewards" hidden>
       <div class="section-head">
         <h2 id="sharedH">ふたりのご褒美</h2>
@@ -593,6 +649,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, .quote-veil:f
   <p class="vexp" id="vexp"></p>
   <div class="close">タップして閉じる</div>
 </div>
+<button class="gift" type="button" id="giftBtn" hidden></button>
+<div class="mk-veil" id="mkVeil" role="dialog" aria-modal="true" aria-label="モチカツ" tabindex="-1" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
@@ -626,6 +684,34 @@ const QUOTES = [
   { q: "この里に 手まりつきつつ 子どもらと 遊ぶ春日は 暮れずともよし", a: "良寛", e: "村の子どもたちと手まりをついて遊ぶ春の日は、暮れなくてもいい（ずっと続けばいい）、という歌です。何気ない時間のいとおしさ。" },
 ];
 const WD = ["日","月","火","水","木","金","土"];
+
+// ---------- モチカツ（ちーのキャラクター。1日1回、卵から1体出てくる。仏は50回に1回のレアで5pt） ----------
+const MOCHI = [
+  { id: "normal", n: "ノーマル" }, { id: "muffler", n: "マフラー" }, { id: "parka", n: "パーカー" }, { id: "shirt", n: "シャツ" },
+  { id: "overall", n: "オーバーオール" }, { id: "coat", n: "コート" }, { id: "vest", n: "蝶ネクタイのベスト" }, { id: "sailor", n: "セーラー服" },
+  { id: "cape", n: "マント" }, { id: "dino", n: "恐竜着ぐるみ" }, { id: "hotoke", n: "仏", rare: true },
+];
+const RARE_RATE = 1 / 50, RARE_PT = 5;
+const mochiOf = (id) => MOCHI.find((m) => m.id === id) || null;
+const mochiName = (m) => m.n + "モチカツ";
+const mochiImg = (m) => `mochi/${m.id}.webp`;
+const LUCK = [
+  ["カラー", ["からし色", "若草色", "水色", "さくら色", "こげ茶", "白", "紺", "うす紫", "オレンジ", "黄緑", "えんじ色", "グレー", "クリーム色", "赤"]],
+  ["ナンバー", null],
+  ["フード", ["おもち", "カツ丼", "おにぎり", "肉じゃが", "プリン", "納豆", "焼きいも", "からあげ", "みかん", "たまご焼き", "お味噌汁", "ドーナツ", "おでん", "ラーメン", "あんぱん", "ぎょうざ"]],
+  ["アイテム", ["靴下", "ハンカチ", "マグカップ", "手袋", "付箋", "ヘアゴム", "エコバッグ", "ボールペン", "毛布", "鍵"]],
+  ["家事", null],
+];
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+function newLuck() {
+  const [cat, list] = pick(LUCK);
+  if (cat === "ナンバー") return { cat, val: String(1 + Math.floor(Math.random() * 9)) };
+  if (cat === "家事") {
+    const names = (state.prefs.chores || []).map((c) => c.n).filter((n) => !/仕事/.test(n));
+    return names.length ? { cat, val: pick(names) } : { cat: "フード", val: pick(LUCK[2][1]) };
+  }
+  return { cat, val: pick(list) };
+}
 
 const DEFAULT_PREFS = {
   goalWork: 5,
@@ -765,7 +851,7 @@ function listenMe() {
   }, () => {}));
   unsubs.push(fb.onSnapshot(fb.collection(db, "users", state.me.uid, "days"), { includeMetadataChanges: true }, (snap) => {
     const days = {};
-    snap.docs.forEach((d) => { const v = d.data(); if (v && Array.isArray(v.entries)) days[d.id] = { entries: v.entries, off: !!v.off }; });
+    snap.docs.forEach((d) => { const v = d.data(); if (v && Array.isArray(v.entries)) days[d.id] = { entries: v.entries, off: !!v.off, ...(v.mk ? { mk: v.mk } : {}) }; });
     state.days = days; gotDays = true; done();
     setSync(snap.metadata.hasPendingWrites ? "送信待ちの記録があります（通信が戻ると送信されます）" : "");
     render();
@@ -781,7 +867,7 @@ function migrateLocal() {
   let n = 0;
   for (const k of Object.keys(days)) {
     const d = days[k];
-    if (d && Array.isArray(d.entries) && (d.entries.length || d.off) && n < 450) { b.set(udayRef(k), { entries: d.entries, off: !!d.off }); n++; }
+    if (d && Array.isArray(d.entries) && (d.entries.length || d.off || d.mk) && n < 450) { b.set(udayRef(k), { entries: d.entries, off: !!d.off, ...(d.mk ? { mk: d.mk } : {}) }); n++; }
   }
   b.commit().then(() => { if (n) toast("このスマホの記録をアカウントに移しました"); }).catch(fail);
 }
@@ -800,7 +886,7 @@ function saveDay(k) {
   if (!state.cloud) { local.set("kaji2.days", state.days); return; }
   if (!state.me) return;
   const d = day(k);
-  fb.setDoc(udayRef(k), { entries: d.entries, off: !!d.off }).catch(fail);
+  fb.setDoc(udayRef(k), { entries: d.entries, off: !!d.off, ...(d.mk ? { mk: d.mk } : {}) }).catch(fail);
   if (state.profile && state.profile.coupleId) {
     fb.setDoc(cdayRef(k), { s: { [state.me.uid]: summaryOf(k) } }, { merge: true }).catch(fail);
   }
@@ -822,7 +908,7 @@ function didOf(k) {
   return [...m].map(([n, c]) => ({ n, c }));
 }
 const didText = (did) => did.map(({ n, c }) => c > 1 ? `${n}×${c}` : n).join("・");
-function summaryOf(k) { return { t: sumOf(k), g: goalOf(k), off: !!day(k).off, did: didOf(k) }; }
+function summaryOf(k) { return { t: sumOf(k), g: goalOf(k), off: !!day(k).off, did: didOf(k), mk: day(k).mk || null }; }
 // 起動したとき、最近7日分のまとめを送り直す（「やったこと」を相手に見せる前の記録にも付けるため）
 let recentSynced = false;
 function syncRecent(cid) {
@@ -1017,23 +1103,29 @@ function render() {
   if (needLogin) { renderAuth(); setSync(state.authKnown ? "" : "読み込み中…"); return; }
   if (loading) { setSync("読み込み中…"); return; }
 
-  if (state.tab === "diary") state.tab = state.cloud ? "cal" : "log";
+  if (state.tab === "diary" && !state.cloud) state.tab = "log";
   $("calDiary").hidden = !state.cloud;
+  // 日記は「日記」タブでは日記だけ、カレンダーではカレンダーの下に出す
+  const dHost = state.tab === "diary" ? $("panel-diary") : $("panel-cal");
+  if ($("calDiary").parentNode !== dHost) dHost.appendChild($("calDiary"));
+  $("tab-diary").hidden = !state.cloud;
   $("balance").textContent = balance();
   const myCol = state.cloud && state.me ? colorOf(state.me.uid) : "";
   if (myCol) document.documentElement.dataset.me = myCol; else delete document.documentElement.dataset.me;
   const showSettings = state.cloud && state.settings;
-  document.querySelector(".tabs").hidden = showSettings;
+  document.querySelector(".tabs").hidden = showSettings || !state.cloud;
   $("panel-settings").hidden = !showSettings;
   document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === state.tab)));
-  ["log", "cal", "reward"].forEach((t) => { $("panel-" + t).hidden = showSettings || state.tab !== t; });
+  ["log", "diary", "cal", "reward"].forEach((t) => { $("panel-" + t).hidden = showSettings || state.tab !== t; });
+  $("wallet").setAttribute("aria-pressed", String(state.tab === "reward"));
+  $("wallet").setAttribute("aria-label", `${balance()}pt。ご褒美と交換する`);
   $("backupCard").hidden = state.cloud || state.tab !== "log";
   $("settingsBtn").hidden = showSettings;
   $("calBtn").hidden = $("app").hidden || showSettings;
   $("calBtn").setAttribute("aria-pressed", String(state.tab === "cal"));
   if (state.cloud && $("sync").textContent === "読み込み中…") setSync("");
   if (state.cloud && state.ready && paired() && state.profile && state.profile.coupleId) syncRecent(state.profile.coupleId);
-  renderLog(); renderCal(); renderRewards();
+  renderLog(); renderCal(); renderRewards(); renderGift(showSettings);
   if (state.cloud) { renderDiary(); renderSettings(); } else { renderBackup(); setSync(""); }
 }
 
@@ -1094,6 +1186,12 @@ function renderLog() {
     const slots = el("div", "mini-slots"); slotRow(slots, t, g, null);
     pc.append(el("span", nameCls("who", pid), nameOf(pid) + (s && s.off ? "（休み）" : "")), pt,
       el("span", "state" + (h ? " done" : ""), h ? "達成！" : (t === 0 ? "まだ記録なし" : `あと ${g - t}pt`)), slots);
+    // 相手がその日に出したモチカツ（押すと何を言われたかが見られる）
+    const pm = s && s.mk && mochiOf(s.mk.id);
+    if (pm) {
+      const b = button("pmk", undefined, () => openMochi("result", { mk: s.mk, who: pid, k }), `${nameOf(pid)}の${mochiName(pm)}`);
+      const im = el("img"); im.src = mochiImg(pm); im.alt = ""; b.appendChild(im); pc.appendChild(b);
+    }
     // 相手がその日にやったこと
     if (s && Array.isArray(s.did) && s.did.length) pc.append(el("p", "did pdid", didText(s.did)));
   }
@@ -1345,6 +1443,111 @@ function renderRewards() {
   });
 }
 
+// ---------- モチカツ ----------
+function renderGift(showSettings) {
+  const g = $("giftBtn");
+  g.hidden = $("app").hidden || showSettings || state.tab !== "log";
+  if (g.hidden) return;
+  const mk = day(todayKey()).mk; const m = mk && mochiOf(mk.id);
+  const key = m ? m.id : "new";
+  if (g.dataset.k === key) return;
+  g.dataset.k = key; g.textContent = "";
+  g.classList.toggle("new", !m);
+  if (m) {
+    const im = el("img"); im.src = mochiImg(m); im.alt = ""; g.appendChild(im);
+    g.setAttribute("aria-label", `今日の${mochiName(m)}`);
+  } else {
+    g.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="13" width="22" height="15" rx="2"/><rect x="3.5" y="9" width="25" height="5.5" rx="1.5"/><path d="M16 9v19"/><path d="M16 9c-2-5-8-6-8-2.5 0 2 3.5 2.5 8 2.5zM16 9c2-5 8-6 8-2.5 0 2-3.5 2.5-8 2.5z"/></svg>';
+    g.setAttribute("aria-label", "今日のプレゼントを開ける");
+  }
+}
+// 今日のモチカツを決めて保存する（決めた時点で保存するので、途中で閉じても引き直しにはならない）
+function drawMochi() {
+  const k = todayKey(); const d = day(k);
+  if (d.mk) return d.mk;
+  const rare = Math.random() < RARE_RATE;
+  const m = rare ? MOCHI.find((x) => x.rare) : pick(MOCHI.filter((x) => !x.rare));
+  const mk = { id: m.id, ...newLuck(), at: new Date().toISOString() };
+  const next = { ...d, mk };
+  if (rare) {
+    const now = new Date();
+    next.entries = [...d.entries, { n: mochiName(m), p: RARE_PT, t: `${pad(now.getHours())}:${pad(now.getMinutes())}`, id: Date.now().toString(36) + "mk" }];
+  }
+  setDay(k, next);
+  return mk;
+}
+let mkFocus = null, mkBusy = false;
+function openMochi(view, opt = {}) {
+  const v = $("mkVeil");
+  if (v.hidden) { mkFocus = document.activeElement; v.hidden = false; }
+  v.textContent = ""; mkBusy = false;
+  const btns = el("div", "mk-btns");
+  const close = button("btn", "閉じる", closeMochi);
+  if (view === "egg") {
+    v.append(el("p", "lead", "今日のプレゼント"));
+    const egg = button("egg", undefined, () => {
+      if (mkBusy) return; mkBusy = true;
+      const mk = drawMochi();
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduce) { openMochi("result", { mk, fresh: true }); return; }
+      egg.classList.add("shake");
+      setTimeout(() => egg.classList.add("open"), 750);
+      setTimeout(() => { if (!$("mkVeil").hidden) openMochi("result", { mk, fresh: true }); }, 1250);
+    }, "卵をタップして割る");
+    egg.innerHTML = `<svg viewBox="0 0 200 240" aria-hidden="true">
+      <defs><path id="eggShape" d="M100 12C146 12 184 96 184 150C184 200 148 230 100 230C52 230 16 200 16 150C16 96 54 12 100 12Z"/>
+      <clipPath id="eggTop"><polygon points="0,0 200,0 200,122 184,124 162,104 142,130 121,104 100,130 79,104 58,130 38,104 16,124 0,122"/></clipPath>
+      <clipPath id="eggBottom"><polygon points="0,122 16,124 38,104 58,130 79,104 100,130 121,104 142,130 162,104 184,124 200,122 200,240 0,240"/></clipPath></defs>
+      <g class="bottom" clip-path="url(#eggBottom)"><use href="#eggShape" class="shell"/><circle class="spot" cx="70" cy="172" r="11"/><circle class="spot" cx="130" cy="190" r="8"/><circle class="spot" cx="140" cy="152" r="6"/></g>
+      <g class="top" clip-path="url(#eggTop)"><use href="#eggShape" class="shell"/><circle class="spot" cx="122" cy="62" r="10"/><circle class="spot" cx="78" cy="88" r="7"/><circle class="spot" cx="100" cy="36" r="5"/></g>
+    </svg>`;
+    v.append(egg, el("p", "mk-hint", "卵をタップしてください"));
+    btns.append(close);
+  } else if (view === "result") {
+    const mk = opt.mk; const m = mochiOf(mk.id); if (!m) { closeMochi(); return; }
+    const who = opt.who;
+    const lead = who ? `${nameOf(who)}の${opt.k && opt.k !== todayKey() ? md(opt.k) + "の" : "今日の"}モチカツ` : (m.rare ? "レア！" : "今日のモチカツ");
+    v.append(el("p", "lead" + (m.rare && !who ? " rare" : ""), lead));
+    const card = el("div", "mk-card" + (m.rare ? " rare" : ""));
+    const im = el("img"); im.src = mochiImg(m); im.alt = mochiName(m);
+    if (!opt.fresh) im.style.animation = "none";
+    const say = el("p", "mk-say");
+    say.append(document.createTextNode(`今日のラッキー${mk.cat}は`), el("b", "", `「${mk.val}」`));
+    card.append(im, el("p", "mk-name", mochiName(m)));
+    if (m.rare) card.append(el("p", "mk-bonus", `＋${RARE_PT}pt`));
+    card.append(say);
+    v.append(card);
+    if (!who) btns.append(button("btn", "図鑑", () => openMochi("zukan")));
+    btns.append(close);
+  } else {
+    const counts = {};
+    Object.values(state.days).forEach((d) => { if (d && d.mk) counts[d.mk.id] = (counts[d.mk.id] || 0) + 1; });
+    const got = MOCHI.filter((m) => counts[m.id]).length;
+    v.append(el("p", "lead", `モチカツ図鑑　${got}/${MOCHI.length}`));
+    const grid = el("div", "zukan");
+    MOCHI.forEach((m) => {
+      const c = counts[m.id] || 0;
+      const z = el("div", "zk" + (c ? "" : " none") + (m.rare ? " rare" : ""));
+      const im = el("img"); im.src = mochiImg(m); im.alt = c ? mochiName(m) : "まだ出ていないモチカツ";
+      z.append(im, el("div", "zn", c ? m.n : "？？？"), el("div", "zc", c ? `×${c}` : ""));
+      grid.appendChild(z);
+    });
+    v.append(grid);
+    const mine = day(todayKey()).mk;
+    if (mine) btns.append(button("btn", "今日のモチカツ", () => openMochi("result", { mk: mine })));
+    btns.append(close);
+  }
+  v.append(btns);
+  v.scrollTop = 0; v.focus();
+}
+function closeMochi() {
+  const v = $("mkVeil"); if (v.hidden) return;
+  v.hidden = true; v.textContent = ""; mkBusy = false;
+  if (mkFocus && mkFocus.focus && !mkFocus.hidden) mkFocus.focus();
+  render();
+}
+document.addEventListener("keydown", (e) => { if (!$("mkVeil").hidden && e.key === "Escape") { e.preventDefault(); closeMochi(); } });
+
 // ---------- バックアップ（ログインしない使い方のとき） ----------
 let pendingImport = null;
 function renderBackup() {
@@ -1396,6 +1599,10 @@ function readImport(file) {
 document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => {
   state.tab = b.dataset.tab; state.confirmReward = ""; local.set("kaji2.tab", state.tab); render();
 }));
+$("wallet").addEventListener("click", () => {
+  state.tab = state.tab === "reward" ? "log" : "reward"; state.settings = false; state.confirmReward = ""; local.set("kaji2.tab", state.tab); render(); window.scrollTo(0, 0);
+});
+$("giftBtn").addEventListener("click", () => openMochi(day(todayKey()).mk ? "result" : "egg"));
 $("calBtn").addEventListener("click", () => {
   state.tab = state.tab === "cal" ? "log" : "cal"; state.confirmReward = ""; local.set("kaji2.tab", state.tab); render(); window.scrollTo(0, 0);
 });
@@ -1527,8 +1734,7 @@ zenTree(document.body);
 // ---------- 起動 ----------
 {
   const t = local.get("kaji2.tab", null);
-  if (["log", "cal", "reward"].includes(t)) state.tab = t;
-  if (t === "diary") state.tab = "cal";
+  if (["log", "diary", "cal", "reward"].includes(t)) state.tab = t;
 }
 if (!state.cloud) {
   const d = local.get("kaji2.days", null); if (d && typeof d === "object") state.days = d;
