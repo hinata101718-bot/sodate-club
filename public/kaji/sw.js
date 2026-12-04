@@ -2,10 +2,11 @@
    画面（HTML）はネット優先で取りに行き、だめなら保存しておいたものを出す。
    設定やアイコンなどは保存したものをすぐ出しつつ、裏で新しいものに入れ替える。
    フォントは保存したものを優先して出す。 */
-const CACHE = "kaji-v28";
+const CACHE = "kaji-v29";
 const CORE = [
   "./", "./index.html", "./manifest.webmanifest", "./firebase-config.js", "./vendor/firebase-10.14.1.js",
-  "./splash-end.jpg", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png",
+  "./splash-end.jpg",
+  ...["normal", "muffler", "parka", "shirt", "overall", "coat", "vest", "sailor", "cape", "dino", "hotoke"].map((n) => `./mochi/${n}.webp`), "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png",
 ];
 
 self.addEventListener("install", (e) => {
