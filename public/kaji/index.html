@@ -1504,7 +1504,7 @@ function openMochi(view, opt = {}) {
     v.append(egg, el("p", "mk-hint", "卵をタップしてください"));
     btns.append(close);
   } else if (view === "result") {
-    const mk = opt.mk; const m = mochiOf(mk.id); if (!m) { closeMochi(); return; }
+    const mk = opt.mk || day(todayKey()).mk; const m = mk && mochiOf(mk.id); if (!m) { closeMochi(); return; }
     const who = opt.who;
     const lead = who ? `${nameOf(who)}の${opt.k && opt.k !== todayKey() ? md(opt.k) + "の" : "今日の"}モチカツ` : (m.rare ? "レア！" : "今日のモチカツ");
     v.append(el("p", "lead" + (m.rare && !who ? " rare" : ""), lead));
@@ -1602,7 +1602,7 @@ document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () 
 $("wallet").addEventListener("click", () => {
   state.tab = state.tab === "reward" ? "log" : "reward"; state.settings = false; state.confirmReward = ""; local.set("kaji2.tab", state.tab); render(); window.scrollTo(0, 0);
 });
-$("giftBtn").addEventListener("click", () => openMochi(day(todayKey()).mk ? "result" : "egg"));
+$("giftBtn").addEventListener("click", () => { const mk = day(todayKey()).mk; openMochi(mk ? "result" : "egg", { mk }); });
 $("calBtn").addEventListener("click", () => {
   state.tab = state.tab === "cal" ? "log" : "cal"; state.confirmReward = ""; local.set("kaji2.tab", state.tab); render(); window.scrollTo(0, 0);
 });
