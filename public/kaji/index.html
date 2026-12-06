@@ -326,10 +326,13 @@ textarea { font: inherit; color: var(--sumi); background: var(--btn); border: 1p
 .mk-veil {
   position: fixed; inset: 0; z-index: 55; overflow-y: auto;
   background-color: var(--paper); background-image: var(--grain);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 16px; text-align: center;
   padding: calc(env(safe-area-inset-top, 0px) + 24px) max(20px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(20px, env(safe-area-inset-left, 0px));
   animation: veil .4s ease both;
 }
+/* 中身が画面より長いとき（図鑑）は上から、短いときは真ん中に */
+#mkVeil > :first-child { margin-top: auto; }
+#mkVeil > :last-child { margin-bottom: auto; }
 .mk-veil .lead { font-weight: 700; color: var(--sub); margin: 0; }
 .mk-veil .lead.rare { color: var(--yellow); font-size: 1.3rem; }
 .egg { border: none; background: none; padding: 0; cursor: pointer; width: min(52vw, 200px); position: relative; }
@@ -354,11 +357,11 @@ textarea { font: inherit; color: var(--sumi); background: var(--btn); border: 1p
 .mk-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .mk-hint { color: var(--sub); font-size: .92rem; margin: 0; }
 @keyframes pop { 0% { transform: scale(.3); opacity: 0; } 100% { transform: none; opacity: 1; } }
-.zukan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 26em; }
+.zukan { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 26em; }
 .zk { background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; padding: 8px 4px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
-.zk img { width: 100%; max-width: 76px; aspect-ratio: 3 / 4; object-fit: contain; }
+.zk img { width: 100%; max-width: 64px; aspect-ratio: 3 / 4; object-fit: contain; }
 .zk.none img { filter: brightness(0); opacity: .12; }
-.zk .zn { font-size: .76rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.zk .zn { font-size: .7rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .zk .zc { font-size: .76rem; color: var(--sub); }
 .zk.rare { border-color: var(--yellow); }
 
@@ -689,7 +692,13 @@ const WD = ["日","月","火","水","木","金","土"];
 const MOCHI = [
   { id: "normal", n: "ノーマル" }, { id: "muffler", n: "マフラー" }, { id: "parka", n: "パーカー" }, { id: "shirt", n: "シャツ" },
   { id: "overall", n: "オーバーオール" }, { id: "coat", n: "コート" }, { id: "vest", n: "蝶ネクタイのベスト" }, { id: "sailor", n: "セーラー服" },
-  { id: "cape", n: "マント" }, { id: "dino", n: "恐竜着ぐるみ" }, { id: "hotoke", n: "仏", rare: true },
+  { id: "cape", n: "マント" }, { id: "dino", n: "恐竜着ぐるみ" },
+  { id: "astronaut", n: "宇宙飛行士" }, { id: "chef", n: "コック" }, { id: "firefighter", n: "消防士" }, { id: "detective", n: "探偵" },
+  { id: "cowboy", n: "カウボーイ" }, { id: "gardener", n: "庭師" }, { id: "magician", n: "手品師" }, { id: "pilot", n: "パイロット" },
+  { id: "diver", n: "ダイバー" }, { id: "beekeeper", n: "養蜂家" },
+  { id: "itamae", n: "板前" }, { id: "ghost", n: "おばけ" }, { id: "wizard", n: "魔法使い" }, { id: "ninja", n: "忍者" },
+  { id: "dracula", n: "ドラキュラ" }, { id: "maid", n: "メイド" }, { id: "bee", n: "ハチ" }, { id: "samurai", n: "武将" },
+  { id: "hotoke", n: "仏", rare: true },
 ];
 const RARE_RATE = 1 / 50, RARE_PT = 5;
 const mochiOf = (id) => MOCHI.find((m) => m.id === id) || null;
