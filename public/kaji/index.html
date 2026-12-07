@@ -353,6 +353,8 @@ textarea { font: inherit; color: var(--sumi); background: var(--btn); border: 1p
 .mk-say { position: relative; margin: 6px 0 0; background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; font-size: 1.02rem; line-height: 1.7; }
 .mk-say::before { content: ""; position: absolute; left: 50%; top: -8px; width: 14px; height: 14px; margin-left: -7px; background: var(--sheet); border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: rotate(45deg); }
 .mk-say b { font-weight: 700; }
+.letter-write { display: flex; flex-direction: column; gap: 10px; }
+.letter-write .note-bar { margin-top: 0; }
 .mk-letter { width: 100%; background: var(--pink-soft); border: 1.5px solid var(--pink); border-radius: 14px; padding: 14px 16px 10px; animation: rise 1s .5s ease both; }
 .mk-letter .lt { margin: 0; font-size: 1.12rem; font-weight: 700; line-height: 1.7; color: var(--sumi); }
 .mk-letter .by { margin: 4px 0 0; text-align: right; font-size: .92rem; color: var(--pink); font-weight: 700; }
@@ -543,6 +545,19 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, .quote-veil:f
       <div class="card" id="diaryNotes">
         <div class="notes" id="notes"></div>
       </div>
+      <div class="card letter-write" id="letterCard" hidden>
+        <h2 id="letterH">ひみつのメッセージ</h2>
+        <p class="hint" id="letterHint"></p>
+        <textarea id="letterText" maxlength="100" aria-labelledby="letterH"></textarea>
+        <div class="note-bar">
+          <span class="small" id="letterCount">0/100</span>
+          <button class="btn primary" type="button" id="letterSend" disabled>送る</button>
+        </div>
+        <div id="letterQueue" hidden>
+          <h3 class="subh" id="letterQH"></h3>
+          <ul class="log" id="letterList"></ul>
+        </div>
+      </div>
       <div class="card invite-nudge" id="diaryInvite" hidden>
         <span>日記はパートナーと共有します。まずはパートナーを招待してください</span>
         <button class="btn sm" type="button" id="inviteGo2">招待する</button>
@@ -706,6 +721,24 @@ const MOCHI = [
 const RARE_RATE = 1 / 50, RARE_PT = 5;
 // 特別な日のひとこと：その日だけ、ちーのモチカツが伝えてくれる
 const LETTERS = [{ day: "2026-12-08", text: "大好きだよ！無理せずにいこうね。", by: "ひなた" }];
+// ひみつのメッセージ：相手あての、まだ届いていないメッセージ（ふたりの帳面に保存）
+const lettersFor = (uid) => (((state.couple && state.couple.letters) || {})[uid]) || [];
+function saveLetters(uid, arr) {
+  state.couple.letters = { ...(state.couple.letters || {}), [uid]: arr };
+  fb.updateDoc(coupleRef(state.profile.coupleId), { [`letters.${uid}`]: arr }).catch(fail);
+}
+const daysBetween = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 86400000);
+// 2日に1回くらい：前に届いた次の日は届かない、2日後は7割、3日以上あいたら必ず
+function pickLetter(k) {
+  if (!state.cloud || !state.me || !paired()) return null;
+  const q = lettersFor(state.me.uid); if (!q.length) return null;
+  const last = Object.keys(state.days).filter((x) => x < k && state.days[x].mk && state.days[x].mk.letter).sort().pop();
+  const gap = last ? daysBetween(last, k) : 99;
+  const chance = gap <= 1 ? 0 : gap === 2 ? 0.7 : 1;
+  if (Math.random() >= chance) return null;
+  saveLetters(state.me.uid, q.slice(1));
+  return { text: q[0].text, by: nameOf(q[0].from) };
+}
 function letterFor(k) {
   if (!state.cloud || !state.me || !paired()) return null;
   const me = (state.profile && state.profile.name) || "";
@@ -1258,7 +1291,25 @@ function renderLog() {
   });
 }
 
+function renderLetters() {
+  const ok = paired(); $("letterCard").hidden = !ok; if (!ok) return;
+  const pid = partnerId(), pn = nameOf(pid);
+  $("letterH").textContent = `${pn}へのひみつのメッセージ`;
+  $("letterHint").textContent = `書いたメッセージは、${pn}のモチカツが2日に1回くらい届けます。どの日に届くかはランダムです。`;
+  $("letterText").placeholder = `${pn}に伝えたいこと`;
+  const q = lettersFor(pid).filter((l) => l.from === state.me.uid);
+  $("letterQueue").hidden = q.length === 0;
+  $("letterQH").textContent = `まだ届いていないメッセージ（${q.length}通）`;
+  const ul = $("letterList"); ul.textContent = "";
+  q.forEach((l) => {
+    const li = document.createElement("li");
+    li.append(el("span", "n", l.text), button("btn sm", "削除", () => { saveLetters(pid, lettersFor(pid).filter((z) => z.id !== l.id)); render(); }, "このメッセージを削除"));
+    ul.appendChild(li);
+  });
+}
+
 function renderDiary() {
+  renderLetters();
   const ok = paired();
   $("diaryCard").hidden = !ok; $("diaryFair").hidden = !ok; $("diaryNotes").hidden = !ok; $("diaryInvite").hidden = ok;
   if (!ok) return;
@@ -1488,6 +1539,7 @@ function drawMochi() {
   const rare = Math.random() < RARE_RATE;
   const m = rare ? MOCHI.find((x) => x.rare) : pick(MOCHI.filter((x) => !x.rare));
   const mk = { id: m.id, ...newLuck(), at: new Date().toISOString() };
+  const letter = pickLetter(k); if (letter) mk.letter = letter;
   const next = { ...d, mk };
   if (rare) {
     const now = new Date();
@@ -1536,7 +1588,9 @@ function openMochi(view, opt = {}) {
     card.append(im, el("p", "mk-name", mochiName(m)));
     if (m.rare) card.append(el("p", "mk-bonus", `＋${RARE_PT}pt`));
     card.append(say);
-    const letter = !who && letterFor(todayKey());
+    // 届いたメッセージは、その日だけ見られる
+    const isToday = !who || !opt.k || opt.k === todayKey();
+    const letter = isToday && ((mk.letter && mk.letter.text) ? mk.letter : (!who && letterFor(todayKey())));
     if (letter) {
       const lt = el("div", "mk-letter");
       lt.append(el("p", "lt", letter.text), el("p", "by", `by ${letter.by}`));
@@ -1682,6 +1736,14 @@ $("editRewardBtn").addEventListener("click", () => { state.editRewards = !state.
 $("editSharedBtn").addEventListener("click", () => { state.editShared = !state.editShared; state.confirmReward = ""; render(); });
 $("prevM").addEventListener("click", () => { state.calMonth = new Date(state.calMonth.getFullYear(), state.calMonth.getMonth() - 1, 1); render(); });
 $("nextM").addEventListener("click", () => { state.calMonth = new Date(state.calMonth.getFullYear(), state.calMonth.getMonth() + 1, 1); render(); });
+$("letterText").addEventListener("input", () => { const t = $("letterText"); $("letterCount").textContent = `${t.value.length}/100`; $("letterSend").disabled = !t.value.trim(); });
+$("letterSend").addEventListener("click", () => {
+  const t = $("letterText"); const text = t.value.trim(); if (!text || !paired()) return;
+  const pid = partnerId();
+  saveLetters(pid, [...lettersFor(pid), { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), text, from: state.me.uid, at: new Date().toISOString() }]);
+  t.value = ""; $("letterCount").textContent = "0/100"; $("letterSend").disabled = true; t.blur();
+  render(); toast("メッセージをためました");
+});
 $("pPrev").addEventListener("click", () => { state.pSel = shiftKey(state.pSel || todayKey(), -1); render(); });
 $("pNext").addEventListener("click", () => { const n = shiftKey(state.pSel || todayKey(), 1); state.pSel = n >= todayKey() ? null : n; render(); });
 $("addChore").addEventListener("submit", (ev) => {
