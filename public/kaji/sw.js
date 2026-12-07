@@ -2,7 +2,7 @@
    画面（HTML）はネット優先で取りに行き、だめなら保存しておいたものを出す。
    設定やアイコンなどは保存したものをすぐ出しつつ、裏で新しいものに入れ替える。
    フォントは保存したものを優先して出す。 */
-const CACHE = "kaji-v32";
+const CACHE = "kaji-v33";
 const CORE = [
   "./", "./index.html", "./manifest.webmanifest", "./firebase-config.js", "./vendor/firebase-10.14.1.js",
   "./splash-end.jpg",
