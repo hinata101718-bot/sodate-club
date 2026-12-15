@@ -727,17 +727,13 @@ function saveLetters(uid, arr) {
   state.couple.letters = { ...(state.couple.letters || {}), [uid]: arr };
   fb.updateDoc(coupleRef(state.profile.coupleId), { [`letters.${uid}`]: arr }).catch(fail);
 }
-const daysBetween = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 86400000);
-// 2日に1回くらい：前に届いた次の日は届かない、2日後は7割、3日以上あいたら必ず
+// たまっているメッセージがあれば、ガチャのたびに1通。どれが届くかはランダム
 function pickLetter(k) {
   if (!state.cloud || !state.me || !paired()) return null;
   const q = lettersFor(state.me.uid); if (!q.length) return null;
-  const last = Object.keys(state.days).filter((x) => x < k && state.days[x].mk && state.days[x].mk.letter).sort().pop();
-  const gap = last ? daysBetween(last, k) : 99;
-  const chance = gap <= 1 ? 0 : gap === 2 ? 0.7 : 1;
-  if (Math.random() >= chance) return null;
-  saveLetters(state.me.uid, q.slice(1));
-  return { text: q[0].text, by: nameOf(q[0].from) };
+  const l = pick(q);
+  saveLetters(state.me.uid, q.filter((z) => z.id !== l.id));
+  return { text: l.text, by: nameOf(l.from) };
 }
 function letterFor(k) {
   if (!state.cloud || !state.me || !paired()) return null;
@@ -1295,7 +1291,7 @@ function renderLetters() {
   const ok = paired(); $("letterCard").hidden = !ok; if (!ok) return;
   const pid = partnerId(), pn = nameOf(pid);
   $("letterH").textContent = `${pn}へのひみつのメッセージ`;
-  $("letterHint").textContent = `書いたメッセージは、${pn}のモチカツが2日に1回くらい届けます。どの日に届くかはランダムです。`;
+  $("letterHint").textContent = `書いたメッセージは、${pn}がガチャを引くたびに、モチカツが1通ずつ届けます。どれが届くかはランダムです。`;
   $("letterText").placeholder = `${pn}に伝えたいこと`;
   const q = lettersFor(pid).filter((l) => l.from === state.me.uid);
   $("letterQueue").hidden = q.length === 0;
