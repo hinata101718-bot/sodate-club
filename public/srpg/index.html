@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>花刃戦記（仮）</title>
+<meta name="claude:search" content="中華風のシミュレーションRPG（SRPG）の試作。盤のマスを選んで味方を動かし、攻撃の予想を見ながら敵を倒す。3つの戦場と、3Dの戦技カットインがある。墨と金と朱の画面。">
+<meta name="description" content="一手ごとの読み合いで戦う、中華風のシミュレーションRPG">
+<meta name="theme-color" content="#0b0a0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="花刃戦記">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&display=swap">
+<style>
+/* 墨の板に、金と朱。文字は明朝。下の指が届くところに命令をまとめる */
+:root{--ink:#0c1517;--paper:#f3eadb;--mute:#a9a594;--gold:#e0ae4e;--red:#c8402f;--teal:#54d3c4;--f:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;color-scheme:dark;
+ --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0a0d;color:var(--paper);font-family:var(--f);font-weight:600;font-size:15px;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(5,3,8,.6))}
+[hidden]{display:none!important}
+.ink{background:var(--inkimg) center/100% 100% no-repeat}
+/* 戦場の表示 */
+#info{position:fixed;left:0;top:0;width:min(272px,66vw);height:calc(148px + var(--st));padding:calc(10px + var(--st)) 0 0 calc(14px + var(--sl));pointer-events:none}
+#info .im{position:absolute;right:16px;bottom:8px;height:128px;width:106px;object-fit:cover;object-position:50% 0;-webkit-mask:linear-gradient(#000 78%,transparent);mask:linear-gradient(#000 78%,transparent)}
+#info h2{margin:0 0 3px;font-size:21px;font-weight:800;letter-spacing:.08em}
+#info h2 i{font-style:normal;font-size:11px;padding:1px 5px;margin-left:7px;background:var(--red);vertical-align:3px;letter-spacing:0}
+#info.me h2 i{background:#1d7c78}
+#info dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:0 9px;font-size:13px;line-height:1.5;width:max-content;text-shadow:0 1px 2px #000}
+#info dt{color:var(--mute)}#info dd{margin:0}#info .hp{font-size:18px;line-height:1.15}
+.ki{display:inline-flex;gap:4px;vertical-align:1px}.ki b{width:9px;height:9px;transform:rotate(45deg);border:1px solid var(--gold)}.ki b.on{background:var(--gold);box-shadow:0 0 6px var(--gold)}
+#side{position:fixed;right:calc(10px + var(--sr));top:calc(10px + var(--st));display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.chip{min-height:40px;padding:0 13px;background:rgba(12,21,23,.82);border:1px solid rgba(224,174,78,.45);font-size:14px}
+.chip[aria-pressed=true]{background:var(--red);border-color:#ff9a7c}
+#hint{position:fixed;left:0;bottom:calc(18px + var(--sb));padding:14px 40px 14px calc(16px + var(--sl));pointer-events:none;font-size:14px;line-height:1.6}
+#hint small{display:block;color:var(--mute);font-size:12px}
+#cmd{position:fixed;right:0;bottom:calc(6px + var(--sb));width:178px;padding:22px calc(10px + var(--sr)) 18px 34px;display:flex;flex-direction:column}
+#cmd button{height:46px;text-align:left;padding:0 14px;font-size:17px;font-weight:800;letter-spacing:.12em;border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:space-between}
+#cmd button small{font-size:11px;letter-spacing:0;color:var(--mute);font-weight:600}
+#cmd button[aria-pressed=true]{background:linear-gradient(90deg,#b98428,rgba(185,132,40,.12))}
+#cmd button:disabled{opacity:.36}
+#fc{position:fixed;left:2px;bottom:calc(8px + var(--sb));width:min(300px,calc(100vw - 158px));padding:18px 16px 18px calc(18px + var(--sl));display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px 8px}
+#fc .n{font-weight:800;font-size:16px}#fc .r,#fc .l{line-height:1.35}#fc .r{text-align:right}
+#fc .v{font-size:20px;font-weight:800}#fc .v s{font-size:14px;color:var(--mute);text-decoration:none}
+#fc em{font-style:normal;font-size:12px;color:var(--mute);display:block}#fc em b{color:var(--gold)}
+#fc .go{grid-column:1/-1;height:48px;margin-top:5px;font-size:18px;font-weight:800;letter-spacing:.2em;background:linear-gradient(#d8503a,#8e2318);border:1px solid #ffb08c}
+#fc .k{color:#ff8a70}
+.banner{position:fixed;left:0;right:0;top:40%;height:112px;display:grid;place-items:center;font-size:36px;font-weight:800;letter-spacing:.3em;text-indent:.3em;pointer-events:none;animation:ban 1.15s both;background:linear-gradient(90deg,transparent,rgba(8,16,18,.94) 22%,rgba(8,16,18,.94) 78%,transparent)}
+.banner.foe{background:linear-gradient(90deg,transparent,rgba(74,12,10,.95) 22%,rgba(74,12,10,.95) 78%,transparent)}
+@keyframes ban{0%{opacity:0;transform:translateX(-40px)}18%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateX(40px)}}
+/* 交戦 */
+#duel{position:fixed;inset:0}
+#duel video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+#duel .tag{position:absolute;left:0;top:calc(14px + var(--st));padding:10px 46px 10px calc(18px + var(--sl));font-size:23px;font-weight:800;letter-spacing:.14em}
+#duel .skip{position:absolute;right:calc(14px + var(--sr));top:calc(18px + var(--st));font-size:13px;color:var(--mute);text-shadow:0 1px 3px #000}
+#duel .band{position:absolute;left:0;right:0;bottom:0;padding:44px calc(18px + var(--sr)) calc(20px + var(--sb)) calc(18px + var(--sl));background:linear-gradient(transparent,rgba(6,12,14,.93) 42%);display:grid;grid-template-columns:1fr 1fr;gap:3px 26px}
+#duel .band>div:nth-child(even){text-align:right}
+#duel .nm{font-size:31px;font-weight:800;letter-spacing:.08em;text-shadow:0 2px 6px #000}
+#duel .wp{font-size:13px;color:#d9cfb8}
+#duel .bar{height:9px;background:#1b1d20;border:1px solid rgba(255,255,255,.25);position:relative}#duel .bar i{position:absolute;inset:0 auto 0 0;background:#46d2ee;transition:width .25s}#duel .bar.b i{background:#ff584a;inset:0 0 0 auto}
+#duel .num{font-size:22px;font-weight:800}
+.say{position:absolute;left:calc(22px + var(--sl));bottom:calc(178px + var(--sb));animation:say 1.9s both;text-shadow:0 2px 10px #000,0 0 3px #000}.say b{display:block;font-size:39px;font-weight:800;letter-spacing:.1em}.say span{font-size:18px}
+@keyframes say{0%{opacity:0;transform:translateX(-26px)}14%,82%{opacity:1;transform:none}100%{opacity:0}}
+.pop{position:absolute;left:56%;top:33%;font-size:76px;font-weight:800;color:#fff4da;-webkit-text-stroke:2px #8e2318;text-shadow:0 0 22px #ff5a30;animation:pop .7s both}@keyframes pop{0%{transform:scale(2.1);opacity:0}16%{transform:scale(1);opacity:1}70%{opacity:1}100%{transform:translateY(-34px);opacity:0}}
+#white{position:fixed;inset:0;background:#fff6e6;opacity:0;pointer-events:none}
+.dn{position:fixed;font-size:30px;font-weight:800;-webkit-text-stroke:1.5px #4a0e08;pointer-events:none;animation:pop .9s both;transform-origin:50% 50%}
+/* 会話・表紙・支度 */
+#talk{position:fixed;inset:0;background:linear-gradient(transparent 40%,rgba(5,6,9,.8))}
+#talk img{position:absolute;bottom:calc(128px + var(--sb));height:min(56vh,440px);left:50%;transform:translateX(-50%);-webkit-mask:linear-gradient(#000 84%,transparent);mask:linear-gradient(#000 84%,transparent);filter:drop-shadow(0 0 22px rgba(0,0,0,.6))}
+#talk .bx{position:absolute;left:0;right:0;bottom:0;min-height:calc(166px + var(--sb));padding:24px calc(26px + var(--sr)) calc(20px + var(--sb)) calc(26px + var(--sl));font-size:17px;line-height:1.75;background:linear-gradient(rgba(10,18,20,.86),#0a1012);border-top:1px solid rgba(224,174,78,.5)}
+#talk .bx b{display:block;color:var(--gold);font-size:18px;font-weight:800}
+.full{position:fixed;inset:0;overflow-y:auto;touch-action:pan-y;padding:calc(26px + var(--st)) calc(20px + var(--sr)) calc(26px + var(--sb)) calc(20px + var(--sl))}
+.full .in{max-width:460px;margin:0 auto}
+#title{display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#5a1a18,#160a10 58%,#08070a)}
+#title img{position:absolute;left:50%;bottom:20%;height:66vh;max-height:640px;transform:translateX(-50%);-webkit-mask:linear-gradient(#000 66%,transparent 96%);mask:linear-gradient(#000 66%,transparent 96%)}
+#title .in{position:relative;width:100%;text-align:center}
+#title h1{font-size:58px;font-weight:800;letter-spacing:.12em;text-indent:.12em;margin:0;text-shadow:0 3px 18px #000}#title p{margin:2px 0 22px;color:#d9cfb8}
+.big{display:block;width:100%;min-height:54px;margin-top:10px;font-size:18px;font-weight:800;letter-spacing:.16em;border:1px solid rgba(224,174,78,.6);background:rgba(12,21,23,.86)}.big.p{background:linear-gradient(#d8503a,#8e2318);border-color:#ffb08c}
+#prep{background:linear-gradient(#141c1f,#0a0b0e)}
+#prep h2,#res h2{font-size:26px;font-weight:800;margin:0 0 4px}#prep h3{font-size:15px;color:var(--gold);margin:24px 0 6px}
+.st{display:flex;width:100%;align-items:center;gap:14px;text-align:left;padding:13px 2px;border-bottom:1px solid rgba(255,255,255,.12)}.st i{font-style:normal;font-size:30px;font-weight:800;width:42px;color:var(--gold);text-align:center}.st b{display:block;font-size:18px;font-weight:800}.st span{font-size:13px;color:var(--mute)}.st:disabled{opacity:.4}
+.hero{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:13px}.hero div:first-child{width:52px;height:52px;overflow:hidden;border:1px solid rgba(224,174,78,.5);background:#1c2a2d}.hero img{width:84px;margin:-30px 0 0 -16px}.hero span{white-space:nowrap;margin-right:5px}.hero b{font-size:17px;font-weight:800}
+.hero .g{display:flex;gap:6px}.hero .g button{width:46px;height:46px;border:1px solid rgba(224,174,78,.5);background:rgba(224,174,78,.12);font-size:12px;line-height:1.25}.hero .g button:disabled{opacity:.3}
+#res{display:grid;place-items:center;text-align:center;background:rgba(6,6,9,.8)}#res h2{font-size:54px;letter-spacing:.2em;text-indent:.2em}
+#menu{background:rgba(6,8,10,.9)}#menu p{line-height:1.75;font-size:14px;color:#d9cfb8}#menu h2{margin:0 0 6px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#0b0a0d;font-size:16px;color:var(--mute);text-align:center}
+@media (orientation:landscape) and (max-height:560px){#cmd button{height:40px}#info{height:138px}#title img{height:92vh;bottom:0;left:26%}#title .in{width:46%;margin-right:0}#talk img{bottom:90px;height:70vh}#talk .bx{min-height:112px;padding-top:12px}.say{bottom:120px}#title h1{font-size:44px}}
+@media (prefers-reduced-motion:reduce){.banner,.say{animation-timing-function:step-end}}
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three-0.160.0.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="gl"></canvas><div class="vig"></div>
+<div id="hud" hidden>
+  <div id="info" class="ink" hidden></div>
+  <div id="side"><button class="chip" id="bMenu">設定</button><button class="chip" id="bDanger" aria-pressed="false">敵の範囲</button><button class="chip" id="bEnd">番を終える</button></div>
+  <div id="hint" class="ink"></div><div id="fc" class="ink" hidden></div><div id="cmd" class="ink" hidden></div>
+</div>
+<div id="duel" hidden></div><div id="talk" hidden></div><div id="layer"></div><div id="white"></div>
+<div id="load"><div id="loadT">支度をしています…</div></div>
+<noscript>このゲームは JavaScript を使います。</noscript>
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

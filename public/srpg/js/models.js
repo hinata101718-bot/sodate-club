@@ -82,12 +82,19 @@ const RIM = `
   outgoingLight += (diffuseColor.rgb * .8 + .2) * vShine * (smoothstep(.93, .985, shv) * .85 + smoothstep(.6, .95, shv) * .18);
   #include <opaque_fragment>`;
 function toonMat() {
-  const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, side: THREE.DoubleSide });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.9 });
   m.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float aShine; varying float vShine;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvShine = aShine;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vShine;").replace("#include <opaque_fragment>", RIM);
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float aShine; varying float vShine; varying vec3 vObj;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvShine = aShine; vObj = position;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
+      varying float vShine; varying vec3 vObj;
+      float hsh(vec3 p){ return fract(sin(dot(floor(p), vec3(12.99, 78.23, 37.72))) * 43758.54); }`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+      float weave = mix(sin(vObj.x * 900.) * sin(vObj.y * 900.) * .05, 0., step(.2, vShine));
+      diffuseColor.rgb *= .80 + weave + .12 * hsh(vObj * 60.) * step(vShine, .2) + .1 * hsh(vObj * 140.);`)
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness, .30, vShine);")
+      .replace("#include <metalnessmap_fragment>", "float metalnessFactor = smoothstep(.5, 1., vShine) * .85;");
   };
-  m.customProgramCacheKey = () => "srpg-toon"; return m;
+  m.customProgramCacheKey = () => "srpg-real"; return m;
 }
 const lineMat = new THREE.MeshBasicMaterial({ color: "#1a0f14", side: THREE.BackSide });
 lineMat.onBeforeCompile = (s) => {
@@ -360,7 +367,7 @@ function parts(keyName) {
     fore[i].add(sph(0.031 * hs), skin, { pos: [0, -0.232, 0.002], scale: [0.72, 1.05, 1] });
     for (let k = 0; k < 4; k++) fore[i].add(strand([[0.004, -0.245 * 1.0, (k - 1.5) * 0.0125], [-s * -0.004, -0.27 - (k === 1 || k === 2 ? 0.006 : 0), (k - 1.5) * 0.0125], [-s * 0.02, -0.27, (k - 1.5) * 0.012], [-s * 0.024, -0.25, (k - 1.5) * 0.012]].map(([a, b, c]) => [a * hs, -0.232 + (b + 0.232) * hs, c * hs]), 0.0078 * hs, { flat: 0.9, seg: 8, round: 6, tip: 0.7, out: [1, 0, 0.1] }), skin);
     const lk = heavy ? 1.25 : 1; const pant = heavy ? L.cloth : L.under;
-    leg[i].add(cyl(0.066 * lk, 0.05 * lk, 0.5), L.short ? "#e8e0c4" : pant, { pos: [0, -0.24, 0] }).add(cyl(0.052 * lk, 0.042 * lk, 0.4), heavy ? "#33241c" : L.short ? "#5a3820" : "#1c1a24", { pos: [0, -0.7, 0], shine: 0.3 }).add(sph(0.052 * lk), heavy ? "#33241c" : L.short ? "#5a3820" : "#1c1a24", { pos: [0, -0.915, 0.035], scale: [0.95, 0.75, 1.75] });
+    leg[i].add(cyl((heavy ? 0.066 : 0.04) * lk, 0.05 * lk, 0.5), L.short ? "#e8e0c4" : pant, { pos: [0, -0.24, 0] }).add(cyl(0.052 * lk, 0.042 * lk, 0.4), heavy ? "#33241c" : L.short ? "#5a3820" : "#1c1a24", { pos: [0, -0.7, 0], shine: 0.3 }).add(sph(0.052 * lk), heavy ? "#33241c" : L.short ? "#5a3820" : "#1c1a24", { pos: [0, -0.915, 0.035], scale: [0.95, 0.75, 1.75] });
     if (heavy) leg[i].add(sph(0.06 * B), L.metal, { pos: [0, -0.48, 0.035], scale: [1, 1.1, 0.7], shine: 1 });
   }
   const scarf = new Geo();
@@ -385,32 +392,32 @@ export const POSES = {
   fan: { idle: P({ uR: [-0.55, 0, -0.35], fR: [-1.1, 0, 0.35], w: [1.5, 0.3, -0.2], uL: [0.1, 0, 0.3], fL: [-0.9, 0, -0.3], fan: 1 }), pray: P({ uR: [-0.7, 0, 0.1], fR: [-1.75, 0, 0.35], w: [1.7, 0, 0.2], uL: [-0.6, 0, 0], fL: [-1.6, 0, -0.5], head: [0.12, 0, 0], fan: 0 }),
     cast: P({ turn: 0.35, lean: [0, 0, 0.08], uR: [-1.45, 0, -0.75], fR: [-0.55, 0, 0], w: [1.7, 0, 0.3], uL: [-0.5, 0, 1.25], fL: [-0.4, 0, 0], head: [-0.05, -0.3, -0.08], fan: 1 }), strike: P({ turn: -0.5, lean: [0.18, 0, -0.06], uR: [-1.5, 0, 0.35], fR: [-0.15, 0, 0], w: [1.2, 0, 0], uL: [0.3, 0, 0.9], fL: [-0.5, 0, 0], fan: 1 }) },
   staff: { idle: P({ uR: [-0.5, 0, -0.25], fR: [-0.95, 0, 0.1], w: [1.45, 0, 0], uL: [-0.25, 0, 0.12], fL: [-1.35, 0, -0.55] }), pray: P({ uR: [-0.75, 0, 0], fR: [-1.2, 0, 0.35], w: [1.95, 0, 0], uL: [-0.75, 0, 0], fL: [-1.2, 0, -0.35], head: [0.14, 0, 0] }),
-    cast: P({ lean: [-0.08, 0, 0], uR: [-2.1, 0, -0.5], fR: [-0.4, 0, 0], w: [2.3, 0, 0], uL: [-1.3, 0, 0.6], fL: [-0.35, 0, 0], head: [-0.08, 0, 0] }), strike: P({ lean: [0.2, 0, 0], uR: [-1.35, 0, 0.05], fR: [-0.2, 0, 0], w: [0.55, 0, 0], uL: [-1.4, 0, 0.1], fL: [-0.2, 0, 0] }) },
+    cast: P({ lean: [-0.08, 0, 0], uR: [-2.1, 0, -0.5], fR: [-0.4, 0, 0], w: [2.3, 0, 0], uL: [-1.3, 0, 0.6], fL: [-0.35, 0, 0], head: [-0.08, 0, 0] }), strike: P({ lean: [0.2, 0, 0], uR: [-1.35, 0, 0.05], fR: [-0.2, 0, 0], w: [2.1, 0, 0], uL: [-1.4, 0, 0.1], fL: [-0.2, 0, 0] }) },
   sword: { idle: P({ uR: [0.1, 0, -0.32], fR: [-0.5, 0, 0], w: [2.6, 0, 0.2], uL: [0.15, 0, 0.2], fL: [-0.6, 0, -0.2], lR: [-0.12, 0, -0.08], lL: [0.12, 0, 0.08] }), pray: P({ uR: [-0.8, 0, 0.15], fR: [-1.5, 0, 0.3], w: [2.25, 0, 0], uL: [-0.7, 0, -0.1], fL: [-1.5, 0, -0.4], head: [0.1, 0, 0] }),
-    cast: P({ turn: -0.8, hip: -0.12, lean: [0.15, 0, 0], uR: [0.5, 0, -1.0], fR: [-0.4, 0, 0], w: [1.5, 0, 0.4], uL: [-1.3, 0, 0.1], fL: [-0.4, 0, 0], head: [0, 0.6, 0], lR: [0.5, 0, -0.2], lL: [-0.65, 0, 0.2] }), strike: P({ turn: 0.65, hip: -0.14, lean: [0.28, 0, 0], uR: [-1.6, 0, -0.25], fR: [-0.05, 0, 0], w: [1.5, 0, 0], uL: [0.7, 0, 0.6], fL: [-0.4, 0, 0], head: [0, -0.45, 0], lR: [-0.7, 0, 0], lL: [0.65, 0, 0.1] }) },
+    cast: P({ turn: -0.8, hip: -0.12, lean: [0.15, 0, 0], uR: [0.5, 0, -1.0], fR: [-0.4, 0, 0], w: [1.5, 0, 0.4], uL: [-1.3, 0, 0.1], fL: [-0.4, 0, 0], head: [0, 0.6, 0], lR: [0.5, 0, -0.2], lL: [-0.65, 0, 0.2] }), strike: P({ turn: 0.65, hip: -0.14, lean: [0.28, 0, 0], uR: [-1.6, 0, -0.25], fR: [-0.05, 0, 0], w: [2.9, 0, 0], uL: [0.7, 0, 0.6], fL: [-0.4, 0, 0], head: [0, -0.45, 0], lR: [-0.7, 0, 0], lL: [0.65, 0, 0.1] }) },
   pole: { idle: P({ uR: [-0.15, 0, -0.42], fR: [-0.85, 0, 0.1], w: [1.05, 0, 0.12], uL: [0.05, 0, 0.35], fL: [-0.5, 0, -0.2], lR: [-0.06, 0, -0.16], lL: [0.06, 0, 0.16] }), pray: P({ uR: [-0.7, 0, 0.0], fR: [-1.1, 0, 0.3], w: [1.8, 0, 0.75], uL: [-0.75, 0, 0.1], fL: [-1.25, 0, -0.55], lR: [0, 0, -0.16], lL: [0, 0, 0.16] }),
-    cast: P({ turn: -0.6, hip: -0.06, lean: [-0.1, 0, 0], uR: [-2.5, 0, -0.45], fR: [-0.7, 0, 0], w: [2.9, 0, 0.2], uL: [-2.1, 0, 0.1], fL: [-1.0, 0, -0.2], head: [0, 0.4, 0], lR: [0.35, 0, -0.18], lL: [-0.4, 0, 0.18] }), strike: P({ turn: 0.45, hip: -0.16, lean: [0.4, 0, 0], uR: [-1.15, 0, 0.15], fR: [-0.2, 0, 0], w: [0.95, 0, 0], uL: [-1.25, 0, -0.3], fL: [-0.35, 0, 0], head: [-0.25, -0.2, 0], lR: [-0.75, 0, -0.05], lL: [0.6, 0, 0.15] }) },
+    cast: P({ turn: -0.6, hip: -0.06, lean: [-0.1, 0, 0], uR: [-2.5, 0, -0.45], fR: [-0.7, 0, 0], w: [2.9, 0, 0.2], uL: [-2.1, 0, 0.1], fL: [-1.0, 0, -0.2], head: [0, 0.4, 0], lR: [0.35, 0, -0.18], lL: [-0.4, 0, 0.18] }), strike: P({ turn: 0.45, hip: -0.16, lean: [0.4, 0, 0], uR: [-1.15, 0, 0.15], fR: [-0.2, 0, 0], w: [2.5, 0, 0], uL: [-1.25, 0, -0.3], fL: [-0.35, 0, 0], head: [-0.25, -0.2, 0], lR: [-0.75, 0, -0.05], lL: [0.6, 0, 0.15] }) },
   bow: { idle: P({ uR: [0.1, 0, -0.2], fR: [-0.7, 0, 0.2], uL: [-0.1, 0, 0.3], fL: [-0.7, 0, 0], w: [0.9, 0, 0] }), pray: P({ uR: [-0.5, 0, 0], fR: [-1.7, 0, 0.4], uL: [-0.7, 0, 0.1], fL: [-1.0, 0, 0], w: [1.7, 0, 0], head: [0.12, 0, 0] }),
     cast: P({ turn: -1.15, uL: [-0.15, 0, 1.5], fL: [-0.05, 0, 0], w: [1.57, 1.57, 0], uR: [-1.1, 0, -1.1], fR: [-2.2, 0, 0.5], head: [0, 1.05, 0], lR: [0, 0, -0.2], lL: [0, 0, 0.2] }), strike: P({ turn: -1.15, uL: [-0.15, 0, 1.55], fL: [-0.05, 0, 0], w: [1.57, 1.57, 0], uR: [0.2, 0, -1.3], fR: [-0.7, 0, 0], head: [0, 1.05, 0], lR: [0, 0, -0.2], lL: [0, 0, 0.2] }) },
 };
 const HURT = { lean: [-0.35, 0, 0.12], head: [-0.3, 0.2, 0.1], hip: -0.06, lR: [-0.35, 0, -0.1], lL: [0.25, 0, 0.1] };
 const POSESET = { fan: "fan", staff: "staff", darkstaff: "staff", sword: "sword", spear: "pole", glaive: "pole", greatglaive: "pole", bow: "bow" };
 
-export function makeFigure(keyName, { outline = true } = {}) {
+export function makeFigure(keyName, { outline = false } = {}) {
   const D = parts(keyName), L = D.L, mat = toonMat(), root = new THREE.Group(), all = [];
   const G = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
   const M = (geo, parent) => { if (!geo) return null; const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.frustumCulled = false; parent.add(m); all.push(m); if (outline) { const o = new THREE.Mesh(geo, lineMat); o.frustumCulled = false; parent.add(o); } return m; };
   const body = G(root), hips = G(body, 0, HIP), torso = G(hips), head = G(torso, 0, D.male ? 0.585 : 0.562, 0.014), tail = G(head), skirt = G(hips);
   M(D.torso, torso); M(D.skirt, skirt); M(D.hair, head); M(D.back, tail);
   const cape = G(torso); M(D.cape, cape); const scarf = G(torso); M(D.scarf, scarf);
-  const faceMat = new THREE.MeshToonMaterial({ gradientMap: ramp }); faceMat.emissive.set("#ffffff"); faceMat.emissiveIntensity = 0.12;
+  const faceMat = new THREE.MeshStandardMaterial({ roughness: 0.62, envMapIntensity: 0.7 }); faceMat.emissive.set("#ffffff"); faceMat.emissiveIntensity = 0.12;
   const hg = (headCache[D.male] ||= headGeo(D.male)); const fm = new THREE.Mesh(hg, faceMat); fm.frustumCulled = false; head.add(fm);
   if (outline) { const o = new THREE.Mesh(hg, lineMat); o.frustumCulled = false; head.add(o); }
   if (D.male) head.scale.set(1.02, 1.02, 1.02);
   const setFace = (m) => { const t = (D.faces[m] ||= faceTex(L.face, m)); if (faceMat.map !== t) { faceMat.map = t; faceMat.emissiveMap = t; faceMat.needsUpdate = true; } };
   const uR = G(torso, -D.sw, 0.31, 0), uL = G(torso, D.sw, 0.31, 0), fR = G(uR, 0, -0.235, 0), fL = G(uL, 0, -0.235, 0);
   M(D.up[0], uR); M(D.up[1], uL); M(D.fore[0], fR); M(D.fore[1], fL);
-  const lR = G(hips, -0.075 * D.B, 0.0, 0), lL = G(hips, 0.075 * D.B, 0.0, 0); M(D.leg[0], lR); M(D.leg[1], lL);
+  const lx = D.heavy ? 0.075 * D.B : 0.05, lR = G(hips, -lx, 0, 0), lL = G(hips, lx, 0, 0); M(D.leg[0], lR); M(D.leg[1], lL);
   const isBow = L.weapon === "bow", hold = G(isBow ? fL : fR, 0, -0.25, 0.0); let fan = null;
   if (L.weapon === "fan") { fan = fanMesh(mat); hold.add(fan); fan.children.forEach((m) => { m.frustumCulled = false; all.push(m); }); } else M(D.weapon, hold);
   root.scale.setScalar(D.male ? 1.03 * (D.B > 1.3 ? 1.1 : 1) : 0.97);
@@ -439,10 +446,10 @@ export function makeFigure(keyName, { outline = true } = {}) {
 
 /* 顔ぐらと上半身の絵をあらかじめ撮っておく（盤の札・会話・左上の札で使う） */
 export async function shootPortraits(keys) {
-  const W = 400, H = 480, r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H, false);
+  const W = 400, H = 480, r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H, false); setup(r); const env = envFor(r);
   const out = {};
   for (const k of keys) {
-    const sc = new THREE.Scene(); light(sc, false); const f = makeFigure(k), b = parts(k).B; f.update(0); sc.add(f.root);
+    const sc = new THREE.Scene(); light(sc, false); sc.environment = env; const f = makeFigure(k), b = parts(k).B; f.update(0); sc.add(f.root);
     const y = (HIP + 0.575) * f.root.scale.y; const cam = new THREE.PerspectiveCamera(24, W / H, 0.1, 20);
     const shot = (yy, d, x = 0.25) => { cam.position.set(x, yy + 0.04, d); cam.lookAt(0, yy, 0); r.render(sc, cam); return r.domElement.toDataURL("image/png"); };
     f.root.rotation.y = 0.1; const bust = shot(y - 0.2 * b, 2.25 * b); const icon = shot(y + 0.03, 1.12); out[k] = { bust, icon }; f.dispose();
@@ -450,10 +457,19 @@ export async function shootPortraits(keys) {
   }
   r.dispose(); r.forceContextLoss(); return out;
 }
-export function light(sc, shadow = true, warm = "#fff0dc") {
-  sc.add(new THREE.HemisphereLight("#dfe8ff", "#8a6a5c", 1.5));
-  const d = new THREE.DirectionalLight(warm, 2.1); d.position.set(-5, 9, 6); sc.add(d, d.target);
-  if (shadow) { d.castShadow = true; d.shadow.mapSize.set(2048, 2048); d.shadow.bias = -0.0006; d.shadow.normalBias = 0.02; d.shadow.radius = 4; }
+export function envFor(renderer) { /* 金属の映りこみ用の、空と地面だけの小さな景色 */
+  const c = document.createElement("canvas"); c.width = 256; c.height = 128; const x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0, "#5a6d92"); g.addColorStop(0.45, "#e9c9a0"); g.addColorStop(0.52, "#6a4c38"); g.addColorStop(1, "#1a1310"); x.fillStyle = g; x.fillRect(0, 0, 256, 128);
+  x.fillStyle = "#fff6e0"; x.beginPath(); x.ellipse(70, 34, 16, 10, 0, 0, 7); x.fill();
+  const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
+  const p = new THREE.PMREMGenerator(renderer), e = p.fromEquirectangular(t).texture; p.dispose(); t.dispose(); return e;
+}
+export function setup(renderer) { renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; }
+export function light(sc, shadow = true, warm = "#ffd9a8", power = 3.4) {
+  sc.add(new THREE.HemisphereLight("#a9bfe6", "#4a3226", 0.9));
+  const d = new THREE.DirectionalLight(warm, power); d.position.set(-6, 9, 4.5); sc.add(d, d.target);
+  const b = new THREE.DirectionalLight("#7fa4e8", 1.0); b.position.set(5, 4, -7); sc.add(b);
+  if (shadow) { d.castShadow = true; d.shadow.mapSize.set(2048, 2048); d.shadow.bias = -0.0006; d.shadow.normalBias = 0.03; d.shadow.radius = 5; }
   return d;
 }
 export { Geo, strand, lathe, grid, plate, curvePts, sph, cyl, box, cone, tor, toonMat, ramp };

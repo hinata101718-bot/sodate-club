@@ -49,3 +49,8 @@ export const STAGES = [
 /* 強化：戦いに勝つと修練が3つもらえ、好きな人に使う */
 export const GROW = { hp: { name: "兵力", add: 2, max: 3 }, atk: { name: "攻撃", add: 1, max: 2 }, def: { name: "守り", add: 1, max: 2 } };
 export const GROW_POINTS = 3;
+
+/* 戦技の動画。素材ができたら movie/ に置いて、ここに1行足すだけで3Dの演出と入れかわる。
+   hits は傷の数字を出す時刻（秒）。例：
+   kouran: { src: "./movie/kouran-skill.mp4", hits: [2.6, 3.0, 3.4] }, */
+export const MOVIES = {};
